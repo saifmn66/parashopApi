@@ -1,0 +1,142 @@
+PARASHOP API ROUTES
+===================
+
+Gateway Base URL : http://localhost:8080
+Direct Service Ports:
+- customer-service     : 8081
+- product-service      : 8082
+- inventory-service    : 8083
+- notification-service : 8084
+- discovery-service    : 8761
+- config-service       : 8888
+
+--------------------------------------------------------------------------------
+ADMIN DASHBOARD & MANAGEMENT (product-service -> /api/admin)
+--------------------------------------------------------------------------------
+GET    /api/admin/dashboard                        - Get dashboard summary (counts, average product price, category breakdown, 5 recent products)
+
+POST   /api/admin/products                         - Create a new product (supports categoryId and/or subcategoryId)
+GET    /api/admin/products                         - List products (optional filters: ?categoryId=, ?subcategoryId=, ?name=, ?active=)
+GET    /api/admin/products/{id}                    - Get a product by ID
+PUT    /api/admin/products/{id}                    - Update a product by ID
+PATCH  /api/admin/products/{id}/toggle-active      - Toggle a product's active/inactive status
+DELETE /api/admin/products/{id}                    - Delete a product by ID
+
+POST   /api/admin/categories                       - Create a new category (slug auto-generated if omitted)
+GET    /api/admin/categories                       - List categories (optional filters: ?name=, ?active=)
+GET    /api/admin/categories/{id}                  - Get a category by ID (includes subcategory and product counts)
+PUT    /api/admin/categories/{id}                  - Update a category by ID
+PATCH  /api/admin/categories/{id}/toggle-active    - Toggle a category's active/inactive status
+DELETE /api/admin/categories/{id}                  - Delete a category by ID (cascades to its subcategories)
+
+POST   /api/admin/subcategories                    - Create a new subcategory under a parent category
+GET    /api/admin/subcategories                    - List subcategories (optional filters: ?categoryId=, ?active=)
+GET    /api/admin/subcategories/{id}               - Get a subcategory by ID (includes product count)
+PUT    /api/admin/subcategories/{id}               - Update a subcategory by ID
+PATCH  /api/admin/subcategories/{id}/toggle-active - Toggle a subcategory's active/inactive status
+DELETE /api/admin/subcategories/{id}               - Delete a subcategory by ID
+
+--------------------------------------------------------------------------------
+PRODUCTS (product-service -> /api/products)
+--------------------------------------------------------------------------------
+POST   /api/products                               - Create a new product
+GET    /api/products                               - List products (optional filters: ?category=, ?categoryId=, ?subcategoryId=, ?name=, ?activeOnly=true)
+GET    /api/products/{id}                          - Get a product by ID
+GET    /api/products/sku/{sku}                     - Get a product by SKU
+PUT    /api/products/{id}                          - Update a product by ID
+DELETE /api/products/{id}                          - Delete a product by ID
+
+--------------------------------------------------------------------------------
+CATEGORIES (product-service -> /api/categories)
+--------------------------------------------------------------------------------
+POST   /api/categories                             - Create a new category
+GET    /api/categories                             - List categories (optional filters: ?name=, ?activeOnly=true)
+GET    /api/categories/{id}                        - Get a category by ID
+GET    /api/categories/slug/{slug}                 - Get a category by slug
+GET    /api/categories/{id}/subcategories          - List all subcategories belonging to a category
+PUT    /api/categories/{id}                        - Update a category by ID
+DELETE /api/categories/{id}                        - Delete a category by ID
+
+--------------------------------------------------------------------------------
+SUBCATEGORIES (product-service -> /api/subcategories)
+--------------------------------------------------------------------------------
+POST   /api/subcategories                          - Create a new subcategory
+GET    /api/subcategories                          - List subcategories (optional filters: ?categoryId=, ?activeOnly=true)
+GET    /api/subcategories/{id}                     - Get a subcategory by ID
+GET    /api/subcategories/slug/{slug}              - Get a subcategory by slug
+PUT    /api/subcategories/{id}                     - Update a subcategory by ID
+DELETE /api/subcategories/{id}                     - Delete a subcategory by ID
+
+--------------------------------------------------------------------------------
+USERS (customer-service -> /api/users)
+--------------------------------------------------------------------------------
+POST   /api/users                                  - Register/create a new user (password BCrypt-hashed)
+POST   /api/users/login                            - Verify user credentials (email or username + password)
+GET    /api/users                                  - List users (optional filters: ?role=USER|ADMIN, ?active=true|false)
+GET    /api/users/{id}                             - Get a user by ID
+GET    /api/users/email/{email}                    - Get a user by email address
+GET    /api/users/username/{username}              - Get a user by username
+PUT    /api/users/{id}                             - Update a user profile
+PATCH  /api/users/{id}/toggle-active               - Toggle a user's active/inactive status
+DELETE /api/users/{id}                             - Delete a user by ID
+
+--------------------------------------------------------------------------------
+BASKETS / SHOPPING CART (customer-service -> /api/baskets)
+--------------------------------------------------------------------------------
+GET    /api/baskets/user/{userId}                  - Get a user's basket (auto-created if empty, includes totalItems & totalAmount)
+POST   /api/baskets/user/{userId}/items            - Add a product to the basket (increments quantity if already present)
+PUT    /api/baskets/user/{userId}/items/{itemId}   - Update quantity of an item in the basket
+DELETE /api/baskets/user/{userId}/items/{itemId}   - Remove a single item from the basket
+DELETE /api/baskets/user/{userId}                  - Clear all items from the user's basket
+
+--------------------------------------------------------------------------------
+ORDERS / COMMAND PASS (customer-service -> /api/orders)
+--------------------------------------------------------------------------------
+POST   /api/orders/user/{userId}                   - Place an order (pass commande) from the user's basket and clear the basket
+GET    /api/orders                                 - List all orders (optional filter: ?status=PENDING|CONFIRMED|SHIPPED|DELIVERED|CANCELLED)
+GET    /api/orders/user/{userId}                   - Get order history for a specific user
+GET    /api/orders/{id}                            - Get an order by ID
+GET    /api/orders/number/{orderNumber}            - Get an order by its generated order number (e.g. CMD-XXXXXXXX)
+PATCH  /api/orders/{id}/status                     - Update order status
+PATCH  /api/orders/{id}/cancel                     - Cancel an order (allowed before SHIPPED/DELIVERED)
+DELETE /api/orders/{id}                            - Delete an order by ID
+
+--------------------------------------------------------------------------------
+CUSTOMERS (customer-service -> /api/customers)
+--------------------------------------------------------------------------------
+POST   /api/customers                              - Create a new customer
+GET    /api/customers                              - List all customers (optional filter: ?lastName=)
+GET    /api/customers/{id}                         - Get a customer by ID
+GET    /api/customers/email/{email}                - Get a customer by email address
+PUT    /api/customers/{id}                         - Update a customer by ID
+DELETE /api/customers/{id}                         - Delete a customer by ID
+
+--------------------------------------------------------------------------------
+INVENTORIES (inventory-service -> /api/inventories)
+--------------------------------------------------------------------------------
+POST   /api/inventories                            - Create an inventory record for a product
+GET    /api/inventories                            - List all inventory records
+GET    /api/inventories/low-stock                  - List products with quantity at or below low-stock threshold
+GET    /api/inventories/{id}                       - Get an inventory record by ID
+GET    /api/inventories/product/{productId}        - Get inventory record by product ID
+GET    /api/inventories/sku/{sku}                  - Get inventory record by SKU
+GET    /api/inventories/product/{productId}/in-stock - Check if a product has enough stock (optional ?quantity=1)
+PUT    /api/inventories/{id}                       - Update an inventory record by ID
+PATCH  /api/inventories/product/{productId}/deduct - Deduct stock quantity for a product
+PATCH  /api/inventories/product/{productId}/restock - Restock (add quantity) for a product
+DELETE /api/inventories/{id}                       - Delete an inventory record by ID
+
+--------------------------------------------------------------------------------
+NOTIFICATIONS (notification-service -> /api/notifications)
+--------------------------------------------------------------------------------
+POST   /api/notifications                          - Create a new notification
+GET    /api/notifications                          - List notifications (optional filters: ?type=, ?status=, ?productId=)
+GET    /api/notifications/{id}                     - Get a notification by ID
+PATCH  /api/notifications/{id}/read                - Mark a notification as read
+DELETE /api/notifications/{id}                     - Delete a notification by ID
+
+--------------------------------------------------------------------------------
+ACTUATOR / HEALTH (all services)
+--------------------------------------------------------------------------------
+GET    /actuator/health                            - Service health status and details
+GET    /actuator/info                              - Service info metadata
