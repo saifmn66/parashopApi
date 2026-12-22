@@ -26,7 +26,7 @@ spring:
 
 app:
   security:
-    enabled: ${APP_SECURITY_ENABLED:true}
+    enabled: ${APP_SECURITY_ENABLED:false}
   rabbitmq:
     exchange: parashop.notification.exchange
     queue: parashop.notification.queue

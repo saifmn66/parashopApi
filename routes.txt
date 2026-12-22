@@ -1,7 +1,13 @@
-PARASHOP API ROUTES
-===================
+================================================================================
+PARASHOP API ROUTES & JSON SCHEMAS
+================================================================================
 
 Gateway Base URL : http://localhost:8080
+Keycloak Realm   : http://localhost:8180/realms/parashop
+Auth Header      : Authorization: Bearer <ACCESS_TOKEN>
+                   (Required for all /api/** routes when APP_SECURITY_ENABLED=true)
+                   (Public: /actuator/health, /actuator/info)
+
 Direct Service Ports:
 - customer-service     : 8081
 - product-service      : 8082
@@ -10,133 +16,718 @@ Direct Service Ports:
 - discovery-service    : 8761
 - config-service       : 8888
 
---------------------------------------------------------------------------------
-ADMIN DASHBOARD & MANAGEMENT (product-service -> /api/admin)
---------------------------------------------------------------------------------
-GET    /api/admin/dashboard                        - Get dashboard summary (counts, average product price, category breakdown, 5 recent products)
+================================================================================
+1. ADMIN DASHBOARD & MANAGEMENT (product-service -> /api/admin)
+================================================================================
 
-POST   /api/admin/products                         - Create a new product (supports categoryId and/or subcategoryId)
-GET    /api/admin/products                         - List products (optional filters: ?categoryId=, ?subcategoryId=, ?name=, ?active=)
-GET    /api/admin/products/{id}                    - Get a product by ID
-PUT    /api/admin/products/{id}                    - Update a product by ID
-PATCH  /api/admin/products/{id}/toggle-active      - Toggle a product's active/inactive status
-DELETE /api/admin/products/{id}                    - Delete a product by ID
+GET    /api/admin/dashboard
+  Description : Get dashboard summary stats, per-category breakdown, and 5 recent products.
+  Response    : 200 OK (DashboardSummaryDto)
+  {
+    "totalCategories": 5,
+    "activeCategories": 4,
+    "totalSubcategories": 12,
+    "activeSubcategories": 10,
+    "totalProducts": 40,
+    "activeProducts": 35,
+    "inactiveProducts": 5,
+    "averageProductPrice": 185.50,
+    "categoryBreakdown": [
+      {
+        "categoryId": 1,
+        "categoryName": "Skincare",
+        "active": true,
+        "subcategoryCount": 3,
+        "productCount": 12
+      }
+    ],
+    "recentProducts": [ /* up to 5 ProductResponseDto objects */ ]
+  }
 
-POST   /api/admin/categories                       - Create a new category (slug auto-generated if omitted)
-GET    /api/admin/categories                       - List categories (optional filters: ?name=, ?active=)
-GET    /api/admin/categories/{id}                  - Get a category by ID (includes subcategory and product counts)
-PUT    /api/admin/categories/{id}                  - Update a category by ID
-PATCH  /api/admin/categories/{id}/toggle-active    - Toggle a category's active/inactive status
-DELETE /api/admin/categories/{id}                  - Delete a category by ID (cascades to its subcategories)
+POST   /api/admin/products
+  Description : Create a new product (supports categoryId and/or subcategoryId).
+  Request     : ProductRequestDto
+  Response    : 201 Created (ProductResponseDto)
 
-POST   /api/admin/subcategories                    - Create a new subcategory under a parent category
-GET    /api/admin/subcategories                    - List subcategories (optional filters: ?categoryId=, ?active=)
-GET    /api/admin/subcategories/{id}               - Get a subcategory by ID (includes product count)
-PUT    /api/admin/subcategories/{id}               - Update a subcategory by ID
-PATCH  /api/admin/subcategories/{id}/toggle-active - Toggle a subcategory's active/inactive status
-DELETE /api/admin/subcategories/{id}               - Delete a subcategory by ID
+GET    /api/admin/products
+  Description : List products.
+  Query Params: ?categoryId=Long, ?subcategoryId=Long, ?name=String, ?active=Boolean
+  Response    : 200 OK (ProductResponseDto[])
 
---------------------------------------------------------------------------------
-PRODUCTS (product-service -> /api/products)
---------------------------------------------------------------------------------
-POST   /api/products                               - Create a new product
-GET    /api/products                               - List products (optional filters: ?category=, ?categoryId=, ?subcategoryId=, ?name=, ?activeOnly=true)
-GET    /api/products/{id}                          - Get a product by ID
-GET    /api/products/sku/{sku}                     - Get a product by SKU
-PUT    /api/products/{id}                          - Update a product by ID
-DELETE /api/products/{id}                          - Delete a product by ID
+GET    /api/admin/products/{id}
+  Description : Get a product by ID.
+  Response    : 200 OK (ProductResponseDto) | 404 Not Found
 
---------------------------------------------------------------------------------
-CATEGORIES (product-service -> /api/categories)
---------------------------------------------------------------------------------
-POST   /api/categories                             - Create a new category
-GET    /api/categories                             - List categories (optional filters: ?name=, ?activeOnly=true)
-GET    /api/categories/{id}                        - Get a category by ID
-GET    /api/categories/slug/{slug}                 - Get a category by slug
-GET    /api/categories/{id}/subcategories          - List all subcategories belonging to a category
-PUT    /api/categories/{id}                        - Update a category by ID
-DELETE /api/categories/{id}                        - Delete a category by ID
+PUT    /api/admin/products/{id}
+  Description : Update a product by ID.
+  Request     : ProductRequestDto
+  Response    : 200 OK (ProductResponseDto) | 404 Not Found | 409 Conflict
 
---------------------------------------------------------------------------------
-SUBCATEGORIES (product-service -> /api/subcategories)
---------------------------------------------------------------------------------
-POST   /api/subcategories                          - Create a new subcategory
-GET    /api/subcategories                          - List subcategories (optional filters: ?categoryId=, ?activeOnly=true)
-GET    /api/subcategories/{id}                     - Get a subcategory by ID
-GET    /api/subcategories/slug/{slug}              - Get a subcategory by slug
-PUT    /api/subcategories/{id}                     - Update a subcategory by ID
-DELETE /api/subcategories/{id}                     - Delete a subcategory by ID
+PATCH  /api/admin/products/{id}/toggle-active
+  Description : Toggle a product's active/inactive status.
+  Response    : 200 OK (ProductResponseDto)
 
---------------------------------------------------------------------------------
-USERS (customer-service -> /api/users)
---------------------------------------------------------------------------------
-POST   /api/users                                  - Register/create a new user (password BCrypt-hashed)
-POST   /api/users/login                            - Verify user credentials (email or username + password)
-GET    /api/users                                  - List users (optional filters: ?role=USER|ADMIN, ?active=true|false)
-GET    /api/users/{id}                             - Get a user by ID
-GET    /api/users/email/{email}                    - Get a user by email address
-GET    /api/users/username/{username}              - Get a user by username
-PUT    /api/users/{id}                             - Update a user profile
-PATCH  /api/users/{id}/toggle-active               - Toggle a user's active/inactive status
-DELETE /api/users/{id}                             - Delete a user by ID
+DELETE /api/admin/products/{id}
+  Description : Delete a product by ID.
+  Response    : 204 No Content
 
---------------------------------------------------------------------------------
-BASKETS / SHOPPING CART (customer-service -> /api/baskets)
---------------------------------------------------------------------------------
-GET    /api/baskets/user/{userId}                  - Get a user's basket (auto-created if empty, includes totalItems & totalAmount)
-POST   /api/baskets/user/{userId}/items            - Add a product to the basket (increments quantity if already present)
-PUT    /api/baskets/user/{userId}/items/{itemId}   - Update quantity of an item in the basket
-DELETE /api/baskets/user/{userId}/items/{itemId}   - Remove a single item from the basket
-DELETE /api/baskets/user/{userId}                  - Clear all items from the user's basket
+POST   /api/admin/categories
+  Description : Create a new category (slug auto-generated if omitted).
+  Request     : CategoryRequestDto
+  Response    : 201 Created (CategoryResponseDto) | 409 Conflict
 
---------------------------------------------------------------------------------
-ORDERS / COMMAND PASS (customer-service -> /api/orders)
---------------------------------------------------------------------------------
-POST   /api/orders/user/{userId}                   - Place an order (pass commande) from the user's basket and clear the basket
-GET    /api/orders                                 - List all orders (optional filter: ?status=PENDING|CONFIRMED|SHIPPED|DELIVERED|CANCELLED)
-GET    /api/orders/user/{userId}                   - Get order history for a specific user
-GET    /api/orders/{id}                            - Get an order by ID
-GET    /api/orders/number/{orderNumber}            - Get an order by its generated order number (e.g. CMD-XXXXXXXX)
-PATCH  /api/orders/{id}/status                     - Update order status
-PATCH  /api/orders/{id}/cancel                     - Cancel an order (allowed before SHIPPED/DELIVERED)
-DELETE /api/orders/{id}                            - Delete an order by ID
+GET    /api/admin/categories
+  Description : List categories.
+  Query Params: ?name=String, ?active=Boolean
+  Response    : 200 OK (CategoryResponseDto[])
 
---------------------------------------------------------------------------------
-CUSTOMERS (customer-service -> /api/customers)
---------------------------------------------------------------------------------
-POST   /api/customers                              - Create a new customer
-GET    /api/customers                              - List all customers (optional filter: ?lastName=)
-GET    /api/customers/{id}                         - Get a customer by ID
-GET    /api/customers/email/{email}                - Get a customer by email address
-PUT    /api/customers/{id}                         - Update a customer by ID
-DELETE /api/customers/{id}                         - Delete a customer by ID
+GET    /api/admin/categories/{id}
+  Description : Get a category by ID (includes subcategory and product counts).
+  Response    : 200 OK (CategoryResponseDto) | 404 Not Found
 
---------------------------------------------------------------------------------
-INVENTORIES (inventory-service -> /api/inventories)
---------------------------------------------------------------------------------
-POST   /api/inventories                            - Create an inventory record for a product
-GET    /api/inventories                            - List all inventory records
-GET    /api/inventories/low-stock                  - List products with quantity at or below low-stock threshold
-GET    /api/inventories/{id}                       - Get an inventory record by ID
-GET    /api/inventories/product/{productId}        - Get inventory record by product ID
-GET    /api/inventories/sku/{sku}                  - Get inventory record by SKU
-GET    /api/inventories/product/{productId}/in-stock - Check if a product has enough stock (optional ?quantity=1)
-PUT    /api/inventories/{id}                       - Update an inventory record by ID
-PATCH  /api/inventories/product/{productId}/deduct - Deduct stock quantity for a product
-PATCH  /api/inventories/product/{productId}/restock - Restock (add quantity) for a product
-DELETE /api/inventories/{id}                       - Delete an inventory record by ID
+PUT    /api/admin/categories/{id}
+  Description : Update a category by ID.
+  Request     : CategoryRequestDto
+  Response    : 200 OK (CategoryResponseDto) | 404 Not Found | 409 Conflict
 
---------------------------------------------------------------------------------
-NOTIFICATIONS (notification-service -> /api/notifications)
---------------------------------------------------------------------------------
-POST   /api/notifications                          - Create a new notification
-GET    /api/notifications                          - List notifications (optional filters: ?type=, ?status=, ?productId=)
-GET    /api/notifications/{id}                     - Get a notification by ID
-PATCH  /api/notifications/{id}/read                - Mark a notification as read
-DELETE /api/notifications/{id}                     - Delete a notification by ID
+PATCH  /api/admin/categories/{id}/toggle-active
+  Description : Toggle a category's active/inactive status.
+  Response    : 200 OK (CategoryResponseDto)
 
---------------------------------------------------------------------------------
-ACTUATOR / HEALTH (all services)
---------------------------------------------------------------------------------
-GET    /actuator/health                            - Service health status and details
-GET    /actuator/info                              - Service info metadata
+DELETE /api/admin/categories/{id}
+  Description : Delete a category by ID (cascades to its subcategories).
+  Response    : 204 No Content
+
+POST   /api/admin/subcategories
+  Description : Create a new subcategory under a parent category.
+  Request     : SubcategoryRequestDto
+  Response    : 201 Created (SubcategoryResponseDto) | 409 Conflict
+
+GET    /api/admin/subcategories
+  Description : List subcategories.
+  Query Params: ?categoryId=Long, ?active=Boolean
+  Response    : 200 OK (SubcategoryResponseDto[])
+
+GET    /api/admin/subcategories/{id}
+  Description : Get a subcategory by ID (includes product count).
+  Response    : 200 OK (SubcategoryResponseDto) | 404 Not Found
+
+PUT    /api/admin/subcategories/{id}
+  Description : Update a subcategory by ID.
+  Request     : SubcategoryRequestDto
+  Response    : 200 OK (SubcategoryResponseDto) | 404 Not Found | 409 Conflict
+
+PATCH  /api/admin/subcategories/{id}/toggle-active
+  Description : Toggle a subcategory's active/inactive status.
+  Response    : 200 OK (SubcategoryResponseDto)
+
+DELETE /api/admin/subcategories/{id}
+  Description : Delete a subcategory by ID.
+  Response    : 204 No Content
+
+================================================================================
+2. PRODUCTS (product-service -> /api/products)
+================================================================================
+
+POST   /api/products
+  Description : Create a new product.
+  Request     : ProductRequestDto
+  Response    : 201 Created (ProductResponseDto)
+
+GET    /api/products
+  Description : List products.
+  Query Params: ?category=String, ?categoryId=Long, ?subcategoryId=Long, ?name=String, ?activeOnly=true
+  Response    : 200 OK (ProductResponseDto[])
+
+GET    /api/products/{id}
+  Description : Get a product by ID.
+  Response    : 200 OK (ProductResponseDto) | 404 Not Found
+
+GET    /api/products/sku/{sku}
+  Description : Get a product by SKU.
+  Response    : 200 OK (ProductResponseDto) | 404 Not Found
+
+PUT    /api/products/{id}
+  Description : Update a product by ID.
+  Request     : ProductRequestDto
+  Response    : 200 OK (ProductResponseDto)
+
+DELETE /api/products/{id}
+  Description : Delete a product by ID.
+  Response    : 204 No Content
+
+--- Schemas: Product ---
+ProductRequestDto:
+  {
+    "sku": "string (required, max 64)",
+    "name": "string (required, max 150)",
+    "brand": "string (optional, max 100)",
+    "category": "string (optional if categoryId is provided, max 100)",
+    "categoryId": "long (optional, FK -> categories.id)",
+    "subcategoryId": "long (optional, FK -> subcategories.id; must belong to categoryId)",
+    "description": "string (optional, max 1000)",
+    "price": "decimal (required, >= 0.01)",
+    "active": "boolean (optional, default true)"
+  }
+
+ProductResponseDto:
+  {
+    "id": "long",
+    "sku": "string",
+    "name": "string",
+    "brand": "string | null",
+    "category": "string",
+    "categoryId": "long | null",
+    "subcategoryId": "long | null",
+    "subcategoryName": "string | null",
+    "description": "string | null",
+    "price": "decimal",
+    "active": "boolean",
+    "createdAt": "datetime (ISO-8601)",
+    "updatedAt": "datetime (ISO-8601)"
+  }
+
+================================================================================
+3. CATEGORIES (product-service -> /api/categories)
+================================================================================
+
+POST   /api/categories
+  Description : Create a new category.
+  Request     : CategoryRequestDto
+  Response    : 201 Created (CategoryResponseDto)
+
+GET    /api/categories
+  Description : List categories.
+  Query Params: ?name=String, ?activeOnly=true
+  Response    : 200 OK (CategoryResponseDto[])
+
+GET    /api/categories/{id}
+  Description : Get a category by ID.
+  Response    : 200 OK (CategoryResponseDto)
+
+GET    /api/categories/slug/{slug}
+  Description : Get a category by slug.
+  Response    : 200 OK (CategoryResponseDto)
+
+GET    /api/categories/{id}/subcategories
+  Description : List all subcategories belonging to a category.
+  Response    : 200 OK (SubcategoryResponseDto[])
+
+PUT    /api/categories/{id}
+  Description : Update a category by ID.
+  Request     : CategoryRequestDto
+  Response    : 200 OK (CategoryResponseDto)
+
+DELETE /api/categories/{id}
+  Description : Delete a category by ID.
+  Response    : 204 No Content
+
+--- Schemas: Category ---
+CategoryRequestDto:
+  {
+    "name": "string (required, max 100, unique)",
+    "slug": "string (optional, max 120, unique, auto-generated from name if omitted)",
+    "description": "string (optional, max 500)",
+    "active": "boolean (optional, default true)"
+  }
+
+CategoryResponseDto:
+  {
+    "id": "long",
+    "name": "string",
+    "slug": "string",
+    "description": "string | null",
+    "active": "boolean",
+    "subcategoryCount": "long",
+    "productCount": "long",
+    "createdAt": "datetime (ISO-8601)",
+    "updatedAt": "datetime (ISO-8601)"
+  }
+
+================================================================================
+4. SUBCATEGORIES (product-service -> /api/subcategories)
+================================================================================
+
+POST   /api/subcategories
+  Description : Create a new subcategory.
+  Request     : SubcategoryRequestDto
+  Response    : 201 Created (SubcategoryResponseDto)
+
+GET    /api/subcategories
+  Description : List subcategories.
+  Query Params: ?categoryId=Long, ?activeOnly=true
+  Response    : 200 OK (SubcategoryResponseDto[])
+
+GET    /api/subcategories/{id}
+  Description : Get a subcategory by ID.
+  Response    : 200 OK (SubcategoryResponseDto)
+
+GET    /api/subcategories/slug/{slug}
+  Description : Get a subcategory by slug.
+  Response    : 200 OK (SubcategoryResponseDto)
+
+PUT    /api/subcategories/{id}
+  Description : Update a subcategory by ID.
+  Request     : SubcategoryRequestDto
+  Response    : 200 OK (SubcategoryResponseDto)
+
+DELETE /api/subcategories/{id}
+  Description : Delete a subcategory by ID.
+  Response    : 204 No Content
+
+--- Schemas: Subcategory ---
+SubcategoryRequestDto:
+  {
+    "categoryId": "long (required, FK -> categories.id)",
+    "name": "string (required, max 100, unique per category)",
+    "slug": "string (optional, max 120, unique, auto-generated if omitted)",
+    "description": "string (optional, max 500)",
+    "active": "boolean (optional, default true)"
+  }
+
+SubcategoryResponseDto:
+  {
+    "id": "long",
+    "categoryId": "long",
+    "categoryName": "string",
+    "name": "string",
+    "slug": "string",
+    "description": "string | null",
+    "active": "boolean",
+    "productCount": "long",
+    "createdAt": "datetime (ISO-8601)",
+    "updatedAt": "datetime (ISO-8601)"
+  }
+
+================================================================================
+5. USERS (customer-service -> /api/users)
+================================================================================
+
+POST   /api/users
+  Description : Register/create a new user (password is BCrypt-hashed).
+  Request     : UserRequestDto (password required on create)
+  Response    : 201 Created (UserResponseDto) | 409 Conflict
+
+POST   /api/users/login
+  Description : Verify user credentials (email or username + password).
+  Request     : LoginRequestDto
+  Response    : 200 OK (UserResponseDto) | 400 Bad Request | 409 Conflict (disabled)
+
+GET    /api/users
+  Description : List users.
+  Query Params: ?role=USER|ADMIN, ?active=true|false
+  Response    : 200 OK (UserResponseDto[])
+
+GET    /api/users/{id}
+  Description : Get a user by ID.
+  Response    : 200 OK (UserResponseDto) | 404 Not Found
+
+GET    /api/users/email/{email}
+  Description : Get a user by email address.
+  Response    : 200 OK (UserResponseDto) | 404 Not Found
+
+GET    /api/users/username/{username}
+  Description : Get a user by username.
+  Response    : 200 OK (UserResponseDto) | 404 Not Found
+
+PUT    /api/users/{id}
+  Description : Update a user profile (password optional on update).
+  Request     : UserRequestDto
+  Response    : 200 OK (UserResponseDto) | 404 Not Found | 409 Conflict
+
+PATCH  /api/users/{id}/toggle-active
+  Description : Toggle a user's active/inactive status.
+  Response    : 200 OK (UserResponseDto)
+
+DELETE /api/users/{id}
+  Description : Delete a user by ID.
+  Response    : 204 No Content
+
+--- Schemas: User ---
+UserRequestDto:
+  {
+    "username": "string (required, 3..80, unique)",
+    "email": "string (required, valid email, max 150, unique)",
+    "password": "string (required on create, optional on update, 6..100)",
+    "fullName": "string (optional, max 150)",
+    "phone": "string (optional, max 30)",
+    "address": "string (optional, max 255)",
+    "city": "string (optional, max 100)",
+    "postalCode": "string (optional, max 20)",
+    "role": "enum: USER | ADMIN (optional, default USER)",
+    "active": "boolean (optional, default true)"
+  }
+
+LoginRequestDto:
+  {
+    "identifier": "string (required, email or username)",
+    "password": "string (required)"
+  }
+
+UserResponseDto:
+  {
+    "id": "long",
+    "username": "string",
+    "email": "string",
+    "fullName": "string | null",
+    "phone": "string | null",
+    "address": "string | null",
+    "city": "string | null",
+    "postalCode": "string | null",
+    "role": "USER | ADMIN",
+    "active": "boolean",
+    "createdAt": "datetime (ISO-8601)",
+    "updatedAt": "datetime (ISO-8601)"
+  }
+
+================================================================================
+6. BASKETS / SHOPPING CART (customer-service -> /api/baskets)
+================================================================================
+
+GET    /api/baskets/user/{userId}
+  Description : Get a user's basket (auto-created if none exists).
+  Response    : 200 OK (BasketResponseDto) | 404 Not Found (user missing)
+
+POST   /api/baskets/user/{userId}/items
+  Description : Add a product to the basket (increments quantity if already in basket).
+  Request     : BasketItemRequestDto
+  Response    : 200 OK (BasketResponseDto)
+
+PUT    /api/baskets/user/{userId}/items/{itemId}
+  Description : Update quantity of an item in the basket.
+  Request     : BasketItemUpdateDto
+  Response    : 200 OK (BasketResponseDto) | 404 Not Found
+
+DELETE /api/baskets/user/{userId}/items/{itemId}
+  Description : Remove a single item from the basket.
+  Response    : 200 OK (BasketResponseDto) | 404 Not Found
+
+DELETE /api/baskets/user/{userId}
+  Description : Clear all items from the user's basket.
+  Response    : 204 No Content
+
+--- Schemas: Basket ---
+BasketItemRequestDto:
+  {
+    "productId": "long (required, FK -> products.id)",
+    "productName": "string (required, max 150)",
+    "unitPrice": "decimal (required, >= 0.01)",
+    "quantity": "integer (required, >= 1)"
+  }
+
+BasketItemUpdateDto:
+  {
+    "quantity": "integer (required, >= 1)"
+  }
+
+BasketResponseDto:
+  {
+    "id": "long",
+    "userId": "long",
+    "totalItems": "integer",
+    "totalAmount": "decimal",
+    "items": [
+      {
+        "id": "long",
+        "productId": "long",
+        "productName": "string",
+        "unitPrice": "decimal",
+        "quantity": "integer",
+        "subtotal": "decimal"
+      }
+    ],
+    "updatedAt": "datetime (ISO-8601)"
+  }
+
+================================================================================
+7. ORDERS / COMMAND PASS (customer-service -> /api/orders)
+================================================================================
+
+POST   /api/orders/user/{userId}
+  Description : Place an order (pass commande) from the user's basket and clear the basket.
+  Request     : PlaceOrderRequestDto (optional body; defaults shipping fields from user profile)
+  Response    : 201 Created (OrderResponseDto) | 404 Not Found | 409 Conflict (empty basket)
+
+GET    /api/orders
+  Description : List all orders (newest first).
+  Query Params: ?status=PENDING|CONFIRMED|SHIPPED|DELIVERED|CANCELLED
+  Response    : 200 OK (OrderResponseDto[])
+
+GET    /api/orders/user/{userId}
+  Description : Get order history for a specific user.
+  Response    : 200 OK (OrderResponseDto[]) | 404 Not Found
+
+GET    /api/orders/{id}
+  Description : Get an order by ID.
+  Response    : 200 OK (OrderResponseDto) | 404 Not Found
+
+GET    /api/orders/number/{orderNumber}
+  Description : Get an order by its generated order number (e.g. CMD-XXXXXXXX).
+  Response    : 200 OK (OrderResponseDto) | 404 Not Found
+
+PATCH  /api/orders/{id}/status
+  Description : Update order status.
+  Request     : OrderStatusUpdateDto
+  Response    : 200 OK (OrderResponseDto) | 404 Not Found
+
+PATCH  /api/orders/{id}/cancel
+  Description : Cancel an order (allowed before SHIPPED or DELIVERED).
+  Response    : 200 OK (OrderResponseDto) | 409 Conflict
+
+DELETE /api/orders/{id}
+  Description : Delete an order by ID.
+  Response    : 204 No Content
+
+--- Schemas: Order ---
+PlaceOrderRequestDto:
+  {
+    "shippingAddress": "string (optional, max 255)",
+    "shippingCity": "string (optional, max 100)",
+    "shippingPostalCode": "string (optional, max 20)",
+    "notes": "string (optional, max 500)"
+  }
+
+OrderStatusUpdateDto:
+  {
+    "status": "enum: PENDING | CONFIRMED | SHIPPED | DELIVERED | CANCELLED (required)"
+  }
+
+OrderResponseDto:
+  {
+    "id": "long",
+    "orderNumber": "string (e.g. CMD-1A2B3C4D)",
+    "userId": "long",
+    "username": "string",
+    "status": "PENDING | CONFIRMED | SHIPPED | DELIVERED | CANCELLED",
+    "totalAmount": "decimal",
+    "shippingAddress": "string | null",
+    "shippingCity": "string | null",
+    "shippingPostalCode": "string | null",
+    "notes": "string | null",
+    "items": [
+      {
+        "id": "long",
+        "productId": "long | null",
+        "productName": "string",
+        "unitPrice": "decimal",
+        "quantity": "integer",
+        "subtotal": "decimal"
+      }
+    ],
+    "createdAt": "datetime (ISO-8601)",
+    "updatedAt": "datetime (ISO-8601)"
+  }
+
+================================================================================
+8. CUSTOMERS (customer-service -> /api/customers)
+================================================================================
+
+POST   /api/customers
+  Description : Create a new customer.
+  Request     : CustomerRequestDto
+  Response    : 201 Created (CustomerResponseDto) | 409 Conflict
+
+GET    /api/customers
+  Description : List all customers.
+  Query Params: ?lastName=String
+  Response    : 200 OK (CustomerResponseDto[])
+
+GET    /api/customers/{id}
+  Description : Get a customer by ID.
+  Response    : 200 OK (CustomerResponseDto) | 404 Not Found
+
+GET    /api/customers/email/{email}
+  Description : Get a customer by email address.
+  Response    : 200 OK (CustomerResponseDto) | 404 Not Found
+
+PUT    /api/customers/{id}
+  Description : Update a customer by ID.
+  Request     : CustomerRequestDto
+  Response    : 200 OK (CustomerResponseDto)
+
+DELETE /api/customers/{id}
+  Description : Delete a customer by ID.
+  Response    : 204 No Content
+
+--- Schemas: Customer ---
+CustomerRequestDto:
+  {
+    "firstName": "string (required, max 100)",
+    "lastName": "string (required, max 100)",
+    "email": "string (required, valid email, max 150)",
+    "phone": "string (optional, max 30)",
+    "address": "string (optional, max 255)",
+    "city": "string (optional, max 100)",
+    "postalCode": "string (optional, max 20)"
+  }
+
+CustomerResponseDto:
+  {
+    "id": "long",
+    "firstName": "string",
+    "lastName": "string",
+    "email": "string",
+    "phone": "string | null",
+    "address": "string | null",
+    "city": "string | null",
+    "postalCode": "string | null",
+    "createdAt": "datetime (ISO-8601)",
+    "updatedAt": "datetime (ISO-8601)"
+  }
+
+================================================================================
+9. INVENTORIES (inventory-service -> /api/inventories)
+================================================================================
+
+POST   /api/inventories
+  Description : Create an inventory record for a product.
+  Request     : InventoryRequestDto
+  Response    : 201 Created (InventoryResponseDto)
+
+GET    /api/inventories
+  Description : List all inventory records.
+  Response    : 200 OK (InventoryResponseDto[])
+
+GET    /api/inventories/low-stock
+  Description : List records with quantity at or below low-stock threshold.
+  Response    : 200 OK (InventoryResponseDto[])
+
+GET    /api/inventories/{id}
+  Description : Get an inventory record by ID.
+  Response    : 200 OK (InventoryResponseDto) | 404 Not Found
+
+GET    /api/inventories/product/{productId}
+  Description : Get inventory record by product ID.
+  Response    : 200 OK (InventoryResponseDto) | 404 Not Found
+
+GET    /api/inventories/sku/{sku}
+  Description : Get inventory record by SKU.
+  Response    : 200 OK (InventoryResponseDto) | 404 Not Found
+
+GET    /api/inventories/product/{productId}/in-stock
+  Description : Check if a product has enough stock.
+  Query Params: ?quantity=1 (default 1)
+  Response    : 200 OK
+  {
+    "productId": "long",
+    "requestedQuantity": "integer",
+    "inStock": "boolean"
+  }
+
+PUT    /api/inventories/{id}
+  Description : Update an inventory record by ID.
+  Request     : InventoryRequestDto
+  Response    : 200 OK (InventoryResponseDto)
+
+PATCH  /api/inventories/product/{productId}/deduct
+  Description : Deduct stock quantity for a product.
+  Request     : StockAdjustmentDto
+  Response    : 200 OK (InventoryResponseDto)
+
+PATCH  /api/inventories/product/{productId}/restock
+  Description : Restock (add quantity) for a product.
+  Request     : StockAdjustmentDto
+  Response    : 200 OK (InventoryResponseDto)
+
+DELETE /api/inventories/{id}
+  Description : Delete an inventory record by ID.
+  Response    : 204 No Content
+
+--- Schemas: Inventory ---
+InventoryRequestDto:
+  {
+    "productId": "long (required)",
+    "sku": "string (required, max 64)",
+    "quantity": "integer (required, >= 0)",
+    "lowStockThreshold": "integer (optional, >= 0)"
+  }
+
+StockAdjustmentDto:
+  {
+    "quantity": "integer (required, >= 1)"
+  }
+
+InventoryResponseDto:
+  {
+    "id": "long",
+    "productId": "long",
+    "sku": "string",
+    "quantity": "integer",
+    "lowStockThreshold": "integer",
+    "lowStock": "boolean",
+    "createdAt": "datetime (ISO-8601)",
+    "updatedAt": "datetime (ISO-8601)"
+  }
+
+================================================================================
+10. NOTIFICATIONS (notification-service -> /api/notifications)
+================================================================================
+
+POST   /api/notifications
+  Description : Create a new notification.
+  Request     : NotificationRequestDto
+  Response    : 201 Created (NotificationResponseDto)
+
+GET    /api/notifications
+  Description : List notifications.
+  Query Params: ?type=String, ?status=UNREAD|READ, ?productId=Long
+  Response    : 200 OK (NotificationResponseDto[])
+
+GET    /api/notifications/{id}
+  Description : Get a notification by ID.
+  Response    : 200 OK (NotificationResponseDto) | 404 Not Found
+
+PATCH  /api/notifications/{id}/read
+  Description : Mark a notification as read.
+  Response    : 200 OK (NotificationResponseDto)
+
+DELETE /api/notifications/{id}
+  Description : Delete a notification by ID.
+  Response    : 204 No Content
+
+--- Schemas: Notification ---
+NotificationRequestDto:
+  {
+    "type": "string (required, max 50)",
+    "recipient": "string (optional, max 150)",
+    "subject": "string (required, max 200)",
+    "message": "string (required, max 1000)",
+    "productId": "long (optional)",
+    "sku": "string (optional, max 64)"
+  }
+
+NotificationResponseDto:
+  {
+    "id": "long",
+    "type": "string",
+    "recipient": "string | null",
+    "subject": "string",
+    "message": "string",
+    "productId": "long | null",
+    "sku": "string | null",
+    "status": "UNREAD | READ",
+    "createdAt": "datetime (ISO-8601)"
+  }
+
+================================================================================
+11. ACTUATOR / HEALTH (all services, public)
+================================================================================
+
+GET    /actuator/health
+  Description : Service health status and details.
+  Response    : 200 OK { "status": "UP", ... }
+
+GET    /actuator/info
+  Description : Service info metadata.
+  Response    : 200 OK { ... }
+
+================================================================================
+12. STANDARD ERROR SCHEMA (all services)
+================================================================================
+  {
+    "status": "integer (e.g. 400, 404, 409)",
+    "error": "string (e.g. Bad Request, Not Found, Conflict, Validation Failed)",
+    "message": "string",
+    "timestamp": "datetime (ISO-8601)",
+    "validationErrors": { "fieldName": "error message" } // present on 400 validation errors
+  }
