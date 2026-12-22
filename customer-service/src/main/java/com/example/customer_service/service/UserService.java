@@ -1,5 +1,6 @@
 package com.example.customer_service.service;
 
+import com.example.customer_service.dto.LoginResponseDto;
 import com.example.customer_service.dto.LoginRequestDto;
 import com.example.customer_service.dto.UserRequestDto;
 import com.example.customer_service.dto.UserResponseDto;
@@ -11,7 +12,7 @@ public interface UserService {
 
     UserResponseDto createUser(UserRequestDto requestDto);
 
-    UserResponseDto login(LoginRequestDto requestDto);
+    LoginResponseDto login(LoginRequestDto requestDto);
 
     UserResponseDto getUserById(Long id);
 

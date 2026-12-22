@@ -1,6 +1,7 @@
 package com.example.customer_service.controller;
 
 import com.example.customer_service.dto.LoginRequestDto;
+import com.example.customer_service.dto.LoginResponseDto;
 import com.example.customer_service.dto.UserRequestDto;
 import com.example.customer_service.dto.UserResponseDto;
 import com.example.customer_service.entity.UserRole;
@@ -23,7 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * REST controller exposing user registration, login verification, and CRUD endpoints.
+ * REST controller exposing user registration, login verification, and CRUD
+ * endpoints.
  */
 @RestController
 @RequestMapping("/api/users")
@@ -38,7 +40,9 @@ public class UserController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<UserResponseDto> login(@Valid @RequestBody LoginRequestDto requestDto) {
+    public ResponseEntity<LoginResponseDto> login(
+            @Valid @RequestBody LoginRequestDto requestDto) {
+
         return ResponseEntity.ok(userService.login(requestDto));
     }
 
