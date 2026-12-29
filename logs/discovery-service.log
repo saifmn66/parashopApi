@@ -36,62 +36,61 @@
 
  :: Spring Boot ::                (v4.2.0)
 
-2026-12-29T09:48:46.111+01:00  INFO 12928 --- [discovery-service] [           main] c.e.d.DiscoveryServiceApplication        : Starting DiscoveryServiceApplication using Java 17.0.21.1 with PID 12928 (/home/saif/projs/9raya/5eme/springBoot/paraShop/discovery-service/target/classes started by saif in /home/saif/projs/9raya/5eme/springBoot/paraShop/discovery-service)
-2026-12-29T09:48:46.114+01:00  INFO 12928 --- [discovery-service] [           main] c.e.d.DiscoveryServiceApplication        : No active profile set, falling back to 1 default profile: "default"
-2026-12-29T09:48:46.912+01:00  INFO 12928 --- [discovery-service] [           main] o.s.cloud.context.scope.GenericScope     : BeanFactory id=858f0a87-ea6e-3356-8789-e7c50992dbbc
-2026-12-29T09:48:47.129+01:00  INFO 12928 --- [discovery-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8761 (http)
-2026-12-29T09:48:47.139+01:00  INFO 12928 --- [discovery-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
-2026-12-29T09:48:47.140+01:00  INFO 12928 --- [discovery-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
-2026-12-29T09:48:47.180+01:00  INFO 12928 --- [discovery-service] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 1019 ms
-2026-12-29T09:48:47.911+01:00  INFO 12928 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using JSON encoding codec LegacyJacksonJson
-2026-12-29T09:48:47.912+01:00  INFO 12928 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using JSON decoding codec LegacyJacksonJson
-2026-12-29T09:48:48.033+01:00  INFO 12928 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using XML encoding codec XStreamXml
-2026-12-29T09:48:48.033+01:00  INFO 12928 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using XML decoding codec XStreamXml
-2026-12-29T09:48:48.180+01:00  INFO 12928 --- [discovery-service] [           main] o.s.v.b.OptionalValidatorFactoryBean     : Failed to set up a Bean Validation provider: jakarta.validation.NoProviderFoundException: Unable to create a Configuration, because no Jakarta Validation provider could be found. Add a provider like Hibernate Validator (RI) to your classpath.
-2026-12-29T09:48:48.789+01:00  WARN 12928 --- [discovery-service] [           main] iguration$LoadBalancerCaffeineWarnLogger : Spring Cloud LoadBalancer is currently working with the default cache. While this cache implementation is useful for development and tests, it's recommended to use Caffeine cache in production.You can switch to using Caffeine cache, by adding it and org.springframework.cache.caffeine.CaffeineCacheManager to the classpath.
-2026-12-29T09:48:48.805+01:00  INFO 12928 --- [discovery-service] [           main] o.s.c.n.eureka.InstanceInfoFactory       : Setting initial instance status as: STARTING
-2026-12-29T09:48:48.819+01:00  INFO 12928 --- [discovery-service] [           main] com.netflix.discovery.DiscoveryClient    : Initializing Eureka in region us-east-1
-2026-12-29T09:48:48.820+01:00  INFO 12928 --- [discovery-service] [           main] com.netflix.discovery.DiscoveryClient    : Client configured to neither register nor query for data.
-2026-12-29T09:48:48.821+01:00  INFO 12928 --- [discovery-service] [           main] com.netflix.discovery.DiscoveryClient    : Discovery Client initialized at timestamp 1798534128820 with initial instances count: 0
-2026-12-29T09:48:48.860+01:00  INFO 12928 --- [discovery-service] [           main] c.n.eureka.DefaultEurekaServerContext    : Initializing ...
-2026-12-29T09:48:48.862+01:00  INFO 12928 --- [discovery-service] [           main] c.n.eureka.cluster.PeerEurekaNodes       : Adding new peer nodes [http://localhost:8761/eureka/]
-2026-12-29T09:48:48.942+01:00  INFO 12928 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using JSON encoding codec LegacyJacksonJson
-2026-12-29T09:48:48.942+01:00  INFO 12928 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using JSON decoding codec LegacyJacksonJson
-2026-12-29T09:48:48.942+01:00  INFO 12928 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using XML encoding codec XStreamXml
-2026-12-29T09:48:48.942+01:00  INFO 12928 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using XML decoding codec XStreamXml
-2026-12-29T09:48:48.970+01:00  INFO 12928 --- [discovery-service] [           main] c.n.eureka.cluster.PeerEurekaNodes       : Replica node URL:  http://localhost:8761/eureka/
-2026-12-29T09:48:48.977+01:00  INFO 12928 --- [discovery-service] [           main] c.n.e.registry.AbstractInstanceRegistry  : Finished initializing remote region registries. All known remote regions: []
-2026-12-29T09:48:48.977+01:00  INFO 12928 --- [discovery-service] [           main] c.n.eureka.DefaultEurekaServerContext    : Initialized
-2026-12-29T09:48:48.985+01:00  INFO 12928 --- [discovery-service] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
-2026-12-29T09:48:49.023+01:00  INFO 12928 --- [discovery-service] [           main] o.s.c.n.e.s.EurekaServiceRegistry        : Registering application DISCOVERY-SERVICE with eureka with status UP
-2026-12-29T09:48:49.037+01:00  INFO 12928 --- [discovery-service] [       Thread-9] o.s.c.n.e.server.EurekaServerBootstrap   : isAws returned false
-2026-12-29T09:48:49.038+01:00  INFO 12928 --- [discovery-service] [       Thread-9] o.s.c.n.e.server.EurekaServerBootstrap   : Initialized server context
-2026-12-29T09:48:49.038+01:00  INFO 12928 --- [discovery-service] [       Thread-9] c.n.e.r.PeerAwareInstanceRegistryImpl    : Got 1 instances from neighboring DS node
-2026-12-29T09:48:49.038+01:00  INFO 12928 --- [discovery-service] [       Thread-9] c.n.e.r.PeerAwareInstanceRegistryImpl    : Renew threshold is: 1
-2026-12-29T09:48:49.038+01:00  INFO 12928 --- [discovery-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8761 (http) with context path '/'
-2026-12-29T09:48:49.039+01:00  INFO 12928 --- [discovery-service] [       Thread-9] c.n.e.r.PeerAwareInstanceRegistryImpl    : Changing status to UP
-2026-12-29T09:48:49.039+01:00  INFO 12928 --- [discovery-service] [           main] .s.c.n.e.s.EurekaAutoServiceRegistration : Updating port to 8761
-2026-12-29T09:48:49.043+01:00  INFO 12928 --- [discovery-service] [       Thread-9] e.s.EurekaServerInitializerConfiguration : Started Eureka Server
-2026-12-29T09:48:49.093+01:00  INFO 12928 --- [discovery-service] [           main] c.e.d.DiscoveryServiceApplication        : Started DiscoveryServiceApplication in 3.373 seconds (process running for 3.775)
-2026-12-29T09:48:51.007+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
-2026-12-29T09:48:51.007+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
-2026-12-29T09:48:51.009+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 2 ms
-2026-12-29T09:49:06.960+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-3] c.n.e.registry.AbstractInstanceRegistry  : Registered instance GATEWAY-SERVICE/192.168.100.10:gateway-service:8080 with status UP (replication=false)
-2026-12-29T09:49:07.701+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-4] c.n.e.registry.AbstractInstanceRegistry  : Registered instance GATEWAY-SERVICE/192.168.100.10:gateway-service:8080 with status UP (replication=true)
-2026-12-29T09:49:11.840+01:00  WARN 12928 --- [discovery-service] [nio-8761-exec-6] c.n.e.registry.AbstractInstanceRegistry  : DS: Registry: lease doesn't exist, registering resource: CONFIG-SERVICE - 192.168.100.10:config-service:8888
-2026-12-29T09:49:11.842+01:00  WARN 12928 --- [discovery-service] [nio-8761-exec-6] c.n.eureka.resources.InstanceResource    : Not Found (Renew): CONFIG-SERVICE - 192.168.100.10:config-service:8888
-2026-12-29T09:49:11.901+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-7] c.n.e.registry.AbstractInstanceRegistry  : Registered instance CONFIG-SERVICE/192.168.100.10:config-service:8888 with status UP (replication=false)
-2026-12-29T09:49:11.921+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-8] c.n.e.registry.AbstractInstanceRegistry  : Registered instance CONFIG-SERVICE/192.168.100.10:config-service:8888 with status UP (replication=false)
-2026-12-29T09:49:12.431+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-9] c.n.e.registry.AbstractInstanceRegistry  : Registered instance CONFIG-SERVICE/192.168.100.10:config-service:8888 with status UP (replication=true)
-2026-12-29T09:49:14.251+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-1] c.n.e.registry.AbstractInstanceRegistry  : Registered instance NOTIFICATION-SERVICE/192.168.100.10:notification-service:8084 with status UP (replication=false)
-2026-12-29T09:49:14.759+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-2] c.n.e.registry.AbstractInstanceRegistry  : Registered instance NOTIFICATION-SERVICE/192.168.100.10:notification-service:8084 with status UP (replication=true)
-2026-12-29T09:49:15.053+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-4] c.n.e.registry.AbstractInstanceRegistry  : Registered instance CUSTOMER-SERVICE/192.168.100.10:customer-service:8081 with status UP (replication=false)
-2026-12-29T09:49:15.327+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-6] c.n.e.registry.AbstractInstanceRegistry  : Registered instance PRODUCT-SERVICE/192.168.100.10:product-service:8082 with status UP (replication=false)
-2026-12-29T09:49:15.518+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-8] c.n.e.registry.AbstractInstanceRegistry  : Registered instance INVENTORY-SERVICE/192.168.100.10:inventory-service:8083 with status UP (replication=false)
-2026-12-29T09:49:15.571+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-9] c.n.e.registry.AbstractInstanceRegistry  : Registered instance CUSTOMER-SERVICE/192.168.100.10:customer-service:8081 with status UP (replication=true)
-2026-12-29T09:49:15.572+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-9] c.n.e.registry.AbstractInstanceRegistry  : Registered instance PRODUCT-SERVICE/192.168.100.10:product-service:8082 with status UP (replication=true)
-2026-12-29T09:49:15.573+01:00  INFO 12928 --- [discovery-service] [nio-8761-exec-9] c.n.e.registry.AbstractInstanceRegistry  : Registered instance INVENTORY-SERVICE/192.168.100.10:inventory-service:8083 with status UP (replication=true)
-2026-12-29T09:49:49.039+01:00  INFO 12928 --- [discovery-service] [a-EvictionTimer] c.n.e.registry.AbstractInstanceRegistry  : Running the evict task with compensationTime 0ms
-2026-12-29T09:50:49.039+01:00  INFO 12928 --- [discovery-service] [a-EvictionTimer] c.n.e.registry.AbstractInstanceRegistry  : Running the evict task with compensationTime 0ms
-2026-12-29T09:51:49.040+01:00  INFO 12928 --- [discovery-service] [a-EvictionTimer] c.n.e.registry.AbstractInstanceRegistry  : Running the evict task with compensationTime 0ms
-2026-12-29T09:52:49.040+01:00  INFO 12928 --- [discovery-service] [a-EvictionTimer] c.n.e.registry.AbstractInstanceRegistry  : Running the evict task with compensationTime 0ms
+2026-12-29T10:40:24.009+01:00  INFO 77700 --- [discovery-service] [           main] c.e.d.DiscoveryServiceApplication        : Starting DiscoveryServiceApplication using Java 17.0.21.1 with PID 77700 (/home/saif/projs/9raya/5eme/springBoot/paraShop/discovery-service/target/classes started by saif in /home/saif/projs/9raya/5eme/springBoot/paraShop/discovery-service)
+2026-12-29T10:40:24.012+01:00  INFO 77700 --- [discovery-service] [           main] c.e.d.DiscoveryServiceApplication        : No active profile set, falling back to 1 default profile: "default"
+2026-12-29T10:40:24.790+01:00  INFO 77700 --- [discovery-service] [           main] o.s.cloud.context.scope.GenericScope     : BeanFactory id=858f0a87-ea6e-3356-8789-e7c50992dbbc
+2026-12-29T10:40:25.030+01:00  INFO 77700 --- [discovery-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8761 (http)
+2026-12-29T10:40:25.041+01:00  INFO 77700 --- [discovery-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-29T10:40:25.041+01:00  INFO 77700 --- [discovery-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-29T10:40:25.082+01:00  INFO 77700 --- [discovery-service] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 1029 ms
+2026-12-29T10:40:25.817+01:00  INFO 77700 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using JSON encoding codec LegacyJacksonJson
+2026-12-29T10:40:25.818+01:00  INFO 77700 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using JSON decoding codec LegacyJacksonJson
+2026-12-29T10:40:25.942+01:00  INFO 77700 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using XML encoding codec XStreamXml
+2026-12-29T10:40:25.942+01:00  INFO 77700 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using XML decoding codec XStreamXml
+2026-12-29T10:40:26.090+01:00  INFO 77700 --- [discovery-service] [           main] o.s.v.b.OptionalValidatorFactoryBean     : Failed to set up a Bean Validation provider: jakarta.validation.NoProviderFoundException: Unable to create a Configuration, because no Jakarta Validation provider could be found. Add a provider like Hibernate Validator (RI) to your classpath.
+2026-12-29T10:40:26.703+01:00  WARN 77700 --- [discovery-service] [           main] iguration$LoadBalancerCaffeineWarnLogger : Spring Cloud LoadBalancer is currently working with the default cache. While this cache implementation is useful for development and tests, it's recommended to use Caffeine cache in production.You can switch to using Caffeine cache, by adding it and org.springframework.cache.caffeine.CaffeineCacheManager to the classpath.
+2026-12-29T10:40:26.722+01:00  INFO 77700 --- [discovery-service] [           main] o.s.c.n.eureka.InstanceInfoFactory       : Setting initial instance status as: STARTING
+2026-12-29T10:40:26.737+01:00  INFO 77700 --- [discovery-service] [           main] com.netflix.discovery.DiscoveryClient    : Initializing Eureka in region us-east-1
+2026-12-29T10:40:26.737+01:00  INFO 77700 --- [discovery-service] [           main] com.netflix.discovery.DiscoveryClient    : Client configured to neither register nor query for data.
+2026-12-29T10:40:26.738+01:00  INFO 77700 --- [discovery-service] [           main] com.netflix.discovery.DiscoveryClient    : Discovery Client initialized at timestamp 1798537226738 with initial instances count: 0
+2026-12-29T10:40:26.778+01:00  INFO 77700 --- [discovery-service] [           main] c.n.eureka.DefaultEurekaServerContext    : Initializing ...
+2026-12-29T10:40:26.780+01:00  INFO 77700 --- [discovery-service] [           main] c.n.eureka.cluster.PeerEurekaNodes       : Adding new peer nodes [http://localhost:8761/eureka/]
+2026-12-29T10:40:26.863+01:00  INFO 77700 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using JSON encoding codec LegacyJacksonJson
+2026-12-29T10:40:26.863+01:00  INFO 77700 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using JSON decoding codec LegacyJacksonJson
+2026-12-29T10:40:26.863+01:00  INFO 77700 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using XML encoding codec XStreamXml
+2026-12-29T10:40:26.863+01:00  INFO 77700 --- [discovery-service] [           main] c.n.d.provider.DiscoveryJerseyProvider   : Using XML decoding codec XStreamXml
+2026-12-29T10:40:26.893+01:00  INFO 77700 --- [discovery-service] [           main] c.n.eureka.cluster.PeerEurekaNodes       : Replica node URL:  http://localhost:8761/eureka/
+2026-12-29T10:40:26.901+01:00  INFO 77700 --- [discovery-service] [           main] c.n.e.registry.AbstractInstanceRegistry  : Finished initializing remote region registries. All known remote regions: []
+2026-12-29T10:40:26.901+01:00  INFO 77700 --- [discovery-service] [           main] c.n.eureka.DefaultEurekaServerContext    : Initialized
+2026-12-29T10:40:26.908+01:00  INFO 77700 --- [discovery-service] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-12-29T10:40:26.947+01:00  INFO 77700 --- [discovery-service] [           main] o.s.c.n.e.s.EurekaServiceRegistry        : Registering application DISCOVERY-SERVICE with eureka with status UP
+2026-12-29T10:40:26.962+01:00  INFO 77700 --- [discovery-service] [       Thread-9] o.s.c.n.e.server.EurekaServerBootstrap   : isAws returned false
+2026-12-29T10:40:26.962+01:00  INFO 77700 --- [discovery-service] [       Thread-9] o.s.c.n.e.server.EurekaServerBootstrap   : Initialized server context
+2026-12-29T10:40:26.962+01:00  INFO 77700 --- [discovery-service] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8761 (http) with context path '/'
+2026-12-29T10:40:26.962+01:00  INFO 77700 --- [discovery-service] [       Thread-9] c.n.e.r.PeerAwareInstanceRegistryImpl    : Got 1 instances from neighboring DS node
+2026-12-29T10:40:26.963+01:00  INFO 77700 --- [discovery-service] [       Thread-9] c.n.e.r.PeerAwareInstanceRegistryImpl    : Renew threshold is: 1
+2026-12-29T10:40:26.963+01:00  INFO 77700 --- [discovery-service] [           main] .s.c.n.e.s.EurekaAutoServiceRegistration : Updating port to 8761
+2026-12-29T10:40:26.963+01:00  INFO 77700 --- [discovery-service] [       Thread-9] c.n.e.r.PeerAwareInstanceRegistryImpl    : Changing status to UP
+2026-12-29T10:40:26.967+01:00  INFO 77700 --- [discovery-service] [       Thread-9] e.s.EurekaServerInitializerConfiguration : Started Eureka Server
+2026-12-29T10:40:27.012+01:00  INFO 77700 --- [discovery-service] [           main] c.e.d.DiscoveryServiceApplication        : Started DiscoveryServiceApplication in 3.401 seconds (process running for 3.802)
+2026-12-29T10:40:28.862+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-29T10:40:28.863+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-29T10:40:28.864+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+2026-12-29T10:40:49.584+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-3] c.n.e.registry.AbstractInstanceRegistry  : Registered instance GATEWAY-SERVICE/192.168.100.10:gateway-service:8080 with status UP (replication=false)
+2026-12-29T10:40:50.252+01:00  WARN 77700 --- [discovery-service] [nio-8761-exec-5] c.n.e.registry.AbstractInstanceRegistry  : DS: Registry: lease doesn't exist, registering resource: CONFIG-SERVICE - 192.168.100.10:config-service:8888
+2026-12-29T10:40:50.253+01:00  WARN 77700 --- [discovery-service] [nio-8761-exec-5] c.n.eureka.resources.InstanceResource    : Not Found (Renew): CONFIG-SERVICE - 192.168.100.10:config-service:8888
+2026-12-29T10:40:50.324+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-6] c.n.e.registry.AbstractInstanceRegistry  : Registered instance CONFIG-SERVICE/192.168.100.10:config-service:8888 with status UP (replication=false)
+2026-12-29T10:40:50.382+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-7] c.n.e.registry.AbstractInstanceRegistry  : Registered instance CONFIG-SERVICE/192.168.100.10:config-service:8888 with status UP (replication=false)
+2026-12-29T10:40:50.454+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-8] c.n.e.registry.AbstractInstanceRegistry  : Registered instance GATEWAY-SERVICE/192.168.100.10:gateway-service:8080 with status UP (replication=true)
+2026-12-29T10:40:50.902+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-9] c.n.e.registry.AbstractInstanceRegistry  : Registered instance CONFIG-SERVICE/192.168.100.10:config-service:8888 with status UP (replication=true)
+2026-12-29T10:40:55.960+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-1] c.n.e.registry.AbstractInstanceRegistry  : Registered instance CUSTOMER-SERVICE/192.168.100.10:customer-service:8081 with status UP (replication=false)
+2026-12-29T10:40:56.457+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-3] c.n.e.registry.AbstractInstanceRegistry  : Registered instance NOTIFICATION-SERVICE/192.168.100.10:notification-service:8084 with status UP (replication=false)
+2026-12-29T10:40:56.473+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-4] c.n.e.registry.AbstractInstanceRegistry  : Registered instance CUSTOMER-SERVICE/192.168.100.10:customer-service:8081 with status UP (replication=true)
+2026-12-29T10:40:56.473+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-4] c.n.e.registry.AbstractInstanceRegistry  : Registered instance NOTIFICATION-SERVICE/192.168.100.10:notification-service:8084 with status UP (replication=true)
+2026-12-29T10:40:56.895+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-7] c.n.e.registry.AbstractInstanceRegistry  : Registered instance INVENTORY-SERVICE/192.168.100.10:inventory-service:8083 with status UP (replication=false)
+2026-12-29T10:40:56.935+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-8] c.n.e.registry.AbstractInstanceRegistry  : Registered instance PRODUCT-SERVICE/192.168.100.10:product-service:8082 with status UP (replication=false)
+2026-12-29T10:40:57.404+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-9] c.n.e.registry.AbstractInstanceRegistry  : Registered instance INVENTORY-SERVICE/192.168.100.10:inventory-service:8083 with status UP (replication=true)
+2026-12-29T10:40:57.405+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-9] c.n.e.registry.AbstractInstanceRegistry  : Registered instance PRODUCT-SERVICE/192.168.100.10:product-service:8082 with status UP (replication=true)
+2026-12-29T10:40:58.068+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-1] c.n.e.registry.AbstractInstanceRegistry  : Registered instance RENTAL-SERVICE/192.168.100.10:rental-service:8085 with status UP (replication=false)
+2026-12-29T10:40:58.573+01:00  INFO 77700 --- [discovery-service] [nio-8761-exec-2] c.n.e.registry.AbstractInstanceRegistry  : Registered instance RENTAL-SERVICE/192.168.100.10:rental-service:8085 with status UP (replication=true)
+2026-12-29T10:41:26.964+01:00  INFO 77700 --- [discovery-service] [a-EvictionTimer] c.n.e.registry.AbstractInstanceRegistry  : Running the evict task with compensationTime 0ms

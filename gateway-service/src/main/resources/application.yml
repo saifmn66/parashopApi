@@ -52,6 +52,11 @@ spring:
               predicates:
                 - Path=/api/notifications/**
 
+            - id: rental-service
+              uri: lb://rental-service
+              predicates:
+                - Path=/api/rentals/**
+
 eureka:
   client:
     service-url:

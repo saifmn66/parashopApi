@@ -1,0 +1,38 @@
+server:
+  port: 8085
+
+spring:
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:parashop}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    ignore-migration-patterns:
+      - "*:missing"
+    locations: classpath:db/migration
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+app:
+  security:
+    enabled: ${APP_SECURITY_ENABLED:true}
+  rental:
+    pending-expiry-hours: ${RENTAL_PENDING_EXPIRY_HOURS:24}
+    overdue-check-cron: ${RENTAL_OVERDUE_CHECK_CRON:0 0 1 * * *}
+  rabbitmq:
+    exchange: parashop.notification.exchange
+    rental-queue: parashop.rental.notification.queue
+    routing-key-prefix: rental

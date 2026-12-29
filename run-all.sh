@@ -16,6 +16,7 @@ SERVICES=(
     "product-service"
     "inventory-service"
     "notification-service"
+    "rental-service"
 )
 
 PIDS=()
@@ -111,6 +112,9 @@ start_service "inventory-service"
 
 # 7. Notification Service
 start_service "notification-service"
+
+# 8. Rental Service
+start_service "rental-service"
 
 echo ""
 echo "======================================"

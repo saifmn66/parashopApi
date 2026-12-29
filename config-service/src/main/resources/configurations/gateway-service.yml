@@ -23,3 +23,7 @@ spring:
               uri: lb://notification-service
               predicates:
                 - Path=/api/notifications/**
+            - id: rental-service
+              uri: lb://rental-service
+              predicates:
+                - Path=/api/rentals/**
