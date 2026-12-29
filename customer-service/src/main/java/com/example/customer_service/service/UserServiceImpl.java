@@ -8,6 +8,7 @@ import com.example.customer_service.dto.UserRequestDto;
 import com.example.customer_service.dto.UserResponseDto;
 import com.example.customer_service.entity.User;
 import com.example.customer_service.entity.UserRole;
+import java.util.Map;
 import com.example.customer_service.exception.DuplicateResourceException;
 import com.example.customer_service.exception.ResourceNotFoundException;
 import com.example.customer_service.repository.UserRepository;
@@ -33,11 +34,26 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final RestClient keycloakRestClient;
 
+    @Value("${app.keycloak.admin-client-id}")
+    private String keycloakAdminClientId;
+
+    @Value("${app.keycloak.admin-client-secret:}")
+    private String keycloakAdminClientSecret;
+
+    @Value("${app.keycloak.server-url}")
+    private String keycloakServerUrl;
+
+    @Value("${app.keycloak.realm}")
+    private String keycloakRealm;
+
     @Value("${app.keycloak.token-uri}")
     private String keycloakTokenUri;
 
     @Value("${app.keycloak.client-id}")
     private String keycloakClientId;
+
+    @Value("${app.keycloak.client-secret:}")
+    private String keycloakClientSecret;
 
     // ==========================================
     // CREATE USER
@@ -46,47 +62,104 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponseDto createUser(UserRequestDto requestDto) {
 
-        if (requestDto.getPassword() == null ||
-                requestDto.getPassword().isBlank()) {
+        String username = requestDto.getUsername().trim();
+        String email = requestDto.getEmail().trim().toLowerCase();
+
+        // Check duplicate username
+        if (userRepository.existsByUsernameIgnoreCase(username)) {
+            throw new DuplicateResourceException(
+                    "Username already exists");
+        }
+
+        // Check duplicate email
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new DuplicateResourceException(
+                    "Email already exists");
+        }
+
+        // Get Keycloak admin token
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+
+        form.add("client_id", keycloakAdminClientId);
+        if (keycloakAdminClientSecret != null && !keycloakAdminClientSecret.isBlank()) {
+            form.add("client_secret", keycloakAdminClientSecret);
+        }
+        form.add("grant_type", "client_credentials");
+
+        try {
+            KeycloakTokenResponse token = keycloakRestClient.post()
+                    .uri(keycloakTokenUri)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .retrieve()
+                    .body(KeycloakTokenResponse.class);
+
+            if (token == null || token.accessToken() == null) {
+                throw new IllegalStateException("Keycloak authentication failed");
+            }
+
+            // Create user in Keycloak
+            Map<String, Object> credential = Map.of(
+                    "type", "password",
+                    "value", requestDto.getPassword(),
+                    "temporary", false);
+
+            String fullName = requestDto.getFullName() != null
+                    ? requestDto.getFullName().trim()
+                    : "";
+            String firstName;
+            String lastName;
+            if (fullName.isEmpty()) {
+                firstName = username;
+                lastName = username;
+            } else {
+                String[] nameParts = fullName.split("\\s+", 2);
+                firstName = nameParts[0];
+                lastName = nameParts.length > 1 ? nameParts[1] : nameParts[0];
+            }
+
+            Map<String, Object> keycloakUser = Map.of(
+                    "username", username,
+                    "email", email,
+                    "firstName", firstName,
+                    "lastName", lastName,
+                    "emailVerified", true,
+                    "enabled", true,
+                    "requiredActions", List.of(),
+                    "credentials", List.of(credential));
+
+            keycloakRestClient.post()
+                    .uri(keycloakServerUrl + "/admin/realms/"
+                            + keycloakRealm + "/users")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header("Authorization", "Bearer " + token.accessToken())
+                    .body(keycloakUser)
+                    .retrieve()
+                    .toBodilessEntity();
+
+            // Save user in MySQL
+            User user = new User();
+
+            user.setUsername(username);
+            user.setEmail(email);
+            user.setPassword("KEYCLOAK_MANAGED");
+            user.setFullName(requestDto.getFullName());
+            user.setPhone(requestDto.getPhone());
+            user.setAddress(requestDto.getAddress());
+            user.setCity(requestDto.getCity());
+            user.setPostalCode(requestDto.getPostalCode());
+            user.setRole(UserRole.USER);
+            user.setActive(true);
+
+            return toResponseDto(userRepository.save(user));
+
+        } catch (RestClientResponseException ex) {
+
             throw new IllegalArgumentException(
-                    "Password is required when creating a user");
+                    "Failed to create Keycloak user (" + ex.getStatusCode() + "): "
+                            + ex.getResponseBodyAsString());
         }
-
-        if (userRepository.existsByUsernameIgnoreCase(
-                requestDto.getUsername())) {
-            throw new DuplicateResourceException(
-                    "User already exists with username: "
-                            + requestDto.getUsername());
-        }
-
-        if (userRepository.existsByEmailIgnoreCase(
-                requestDto.getEmail())) {
-            throw new DuplicateResourceException(
-                    "User already exists with email: "
-                            + requestDto.getEmail());
-        }
-
-        User user = User.builder()
-                .username(requestDto.getUsername().trim())
-                .email(requestDto.getEmail().trim().toLowerCase())
-                // Password is managed by Keycloak.
-                .password(null)
-                .fullName(requestDto.getFullName())
-                .phone(requestDto.getPhone())
-                .address(requestDto.getAddress())
-                .city(requestDto.getCity())
-                .postalCode(requestDto.getPostalCode())
-                .role(requestDto.getRole() != null
-                        ? requestDto.getRole()
-                        : UserRole.USER)
-                .active(requestDto.getActive() != null
-                        ? requestDto.getActive()
-                        : true)
-                .build();
-
-        return toResponseDto(userRepository.save(user));
     }
-
     // ==========================================
     // LOGIN WITH KEYCLOAK
     // ==========================================
@@ -100,8 +173,7 @@ public class UserServiceImpl implements UserService {
         // Find customer in MySQL using email or username.
         User user = userRepository.findByEmailIgnoreCase(identifier)
                 .or(() -> userRepository.findByUsernameIgnoreCase(identifier))
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Invalid credentials"));
+                .orElseThrow(() -> new IllegalArgumentException("Invalid credentials"));
 
         // Check customer account status.
         if (!Boolean.TRUE.equals(user.getActive())) {
@@ -110,10 +182,12 @@ public class UserServiceImpl implements UserService {
         }
 
         // Prepare Keycloak token request.
-        MultiValueMap<String, String> form =
-                new LinkedMultiValueMap<>();
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
 
         form.add("client_id", keycloakClientId);
+        if (keycloakClientSecret != null && !keycloakClientSecret.isBlank()) {
+            form.add("client_secret", keycloakClientSecret);
+        }
         form.add("grant_type", "password");
         form.add("username", user.getUsername());
         form.add("password", requestDto.getPassword());
@@ -121,14 +195,13 @@ public class UserServiceImpl implements UserService {
         try {
 
             // Authenticate against Keycloak.
-            KeycloakTokenResponse token =
-                    keycloakRestClient.post()
-                            .uri(keycloakTokenUri)
-                            .contentType(
-                                    MediaType.APPLICATION_FORM_URLENCODED)
-                            .body(form)
-                            .retrieve()
-                            .body(KeycloakTokenResponse.class);
+            KeycloakTokenResponse token = keycloakRestClient.post()
+                    .uri(keycloakTokenUri)
+                    .contentType(
+                            MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .retrieve()
+                    .body(KeycloakTokenResponse.class);
 
             if (token == null || token.accessToken() == null) {
                 throw new IllegalStateException(
@@ -148,7 +221,8 @@ public class UserServiceImpl implements UserService {
         } catch (RestClientResponseException ex) {
 
             throw new IllegalArgumentException(
-                    "Keycloak authentication failed. Check your credentials.");
+                    "Keycloak authentication failed (" + ex.getStatusCode() + "): "
+                            + ex.getResponseBodyAsString());
         }
     }
 
@@ -171,9 +245,8 @@ public class UserServiceImpl implements UserService {
     public UserResponseDto getUserByEmail(String email) {
 
         User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "User not found with email: " + email));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "User not found with email: " + email));
 
         return toResponseDto(user);
     }
@@ -187,9 +260,8 @@ public class UserServiceImpl implements UserService {
     public UserResponseDto getUserByUsername(String username) {
 
         User user = userRepository.findByUsernameIgnoreCase(username)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "User not found with username: " + username));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "User not found with username: " + username));
 
         return toResponseDto(user);
     }
@@ -322,9 +394,8 @@ public class UserServiceImpl implements UserService {
     private User findUserOrThrow(Long id) {
 
         return userRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "User not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "User not found with id: " + id));
     }
 
     // ==========================================
@@ -348,4 +419,5 @@ public class UserServiceImpl implements UserService {
                 .updatedAt(user.getUpdatedAt())
                 .build();
     }
+
 }

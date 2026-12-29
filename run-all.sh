@@ -1,14 +1,13 @@
 
 #!/bin/bash
 
-# paraShop - Start all Spring Boot microservices
+# ParaShop - Start all Spring Boot microservices
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG_DIR="$ROOT_DIR/logs"
 
 mkdir -p "$LOG_DIR"
 
-# Services in startup order
 SERVICES=(
     "config-service"
     "discovery-service"
@@ -35,17 +34,13 @@ cleanup() {
 
 trap cleanup INT TERM
 
-echo "======================================"
-echo "       PARASHOP MICROSERVICES"
-echo "======================================"
-
-for SERVICE in "${SERVICES[@]}"; do
-
-    SERVICE_DIR="$ROOT_DIR/$SERVICE"
+start_service() {
+    local SERVICE="$1"
+    local SERVICE_DIR="$ROOT_DIR/$SERVICE"
 
     if [ ! -d "$SERVICE_DIR" ]; then
         echo "WARNING: $SERVICE directory not found. Skipping."
-        continue
+        return 1
     fi
 
     echo ""
@@ -66,16 +61,60 @@ for SERVICE in "${SERVICES[@]}"; do
 
     PIDS+=($!)
 
-    echo "$SERVICE started (PID: ${PIDS[-1]})"
+    echo "$SERVICE launched (PID: ${PIDS[-1]})"
+}
 
-    # Give infrastructure services time to initialize
-    sleep 2
+wait_for_service() {
+    local NAME="$1"
+    local URL="$2"
+    local MAX_ATTEMPTS=60
 
-done
+    echo "Waiting for $NAME..."
+
+    for ((i=1; i<=MAX_ATTEMPTS; i++)); do
+        if curl -fsS "$URL" >/dev/null 2>&1; then
+            echo "$NAME is ready!"
+            return 0
+        fi
+
+        sleep 2
+    done
+
+    echo "WARNING: $NAME did not become ready."
+    echo "Check: $LOG_DIR/$NAME.log"
+    return 1
+}
+
+echo "======================================"
+echo "       PARASHOP MICROSERVICES"
+echo "======================================"
+
+# 1. Config Server
+start_service "config-service"
+wait_for_service "config-service" "http://localhost:8888/actuator/health" || exit 1
+
+# 2. Eureka Server
+start_service "discovery-service"
+wait_for_service "discovery-service" "http://localhost:8761/actuator/health" || exit 1
+
+# 3. Gateway
+start_service "gateway-service"
+
+# 4. Customer Service
+start_service "customer-service"
+
+# 5. Product Service
+start_service "product-service"
+
+# 6. Inventory Service
+start_service "inventory-service"
+
+# 7. Notification Service
+start_service "notification-service"
 
 echo ""
 echo "======================================"
-echo "All services have been launched!"
+echo "All services launched!"
 echo "Logs directory: $LOG_DIR"
 echo "Press CTRL+C to stop."
 echo "======================================"

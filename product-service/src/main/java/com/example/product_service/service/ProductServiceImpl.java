@@ -39,6 +39,7 @@ public class ProductServiceImpl implements ProductService {
                 .categoryEntity(taxonomy.category())
                 .subcategory(taxonomy.subcategory())
                 .description(requestDto.getDescription())
+                .imageUrl(requestDto.getImageUrl())
                 .price(requestDto.getPrice())
                 .active(requestDto.getActive() != null ? requestDto.getActive() : true)
                 .build();
@@ -130,6 +131,7 @@ public class ProductServiceImpl implements ProductService {
         existing.setCategoryEntity(taxonomy.category());
         existing.setSubcategory(taxonomy.subcategory());
         existing.setDescription(requestDto.getDescription());
+        existing.setImageUrl(requestDto.getImageUrl());
         existing.setPrice(requestDto.getPrice());
         if (requestDto.getActive() != null) {
             existing.setActive(requestDto.getActive());
@@ -197,6 +199,7 @@ public class ProductServiceImpl implements ProductService {
                 .subcategoryId(product.getSubcategory() != null ? product.getSubcategory().getId() : null)
                 .subcategoryName(product.getSubcategory() != null ? product.getSubcategory().getName() : null)
                 .description(product.getDescription())
+                .imageUrl(product.getImageUrl())
                 .price(product.getPrice())
                 .active(product.getActive())
                 .createdAt(product.getCreatedAt())

@@ -44,6 +44,16 @@ eureka:
 app:
   security:
     enabled: true
+
   keycloak:
-    token-uri: http://localhost:8180/realms/parashop/protocol/openid-connect/token
-    client-id: parashop-mobile
+    server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8180}
+    realm: parashop
+
+    # Customer login token
+    token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/parashop/protocol/openid-connect/token}
+    client-id: ${KEYCLOAK_CLIENT_ID:parashop-mobile}
+    client-secret: ${KEYCLOAK_CLIENT_SECRET:}
+
+    # Admin client
+    admin-client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:parashop-admin}
+    admin-client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:5Ka2K1qHiLvJysuyfafx9Ogrkc88sf5wE1cZtsxQkSk4ASCAzhtLQVkHAj7HdtWHGH3wBz0m6mX13IK1fgRIC2}

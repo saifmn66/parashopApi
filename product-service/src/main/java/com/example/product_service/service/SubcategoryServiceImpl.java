@@ -43,6 +43,7 @@ public class SubcategoryServiceImpl implements SubcategoryService {
                 .name(name)
                 .slug(slug)
                 .description(requestDto.getDescription())
+                .imageUrl(requestDto.getImageUrl())
                 .active(requestDto.getActive() != null ? requestDto.getActive() : true)
                 .build();
         return toResponseDto(subcategoryRepository.save(subcategory));
@@ -117,6 +118,7 @@ public class SubcategoryServiceImpl implements SubcategoryService {
         existing.setName(name);
         existing.setSlug(slug);
         existing.setDescription(requestDto.getDescription());
+        existing.setImageUrl(requestDto.getImageUrl());
         if (requestDto.getActive() != null) {
             existing.setActive(requestDto.getActive());
         }
@@ -162,6 +164,7 @@ public class SubcategoryServiceImpl implements SubcategoryService {
                 .name(subcategory.getName())
                 .slug(subcategory.getSlug())
                 .description(subcategory.getDescription())
+                .imageUrl(subcategory.getImageUrl())
                 .active(subcategory.getActive())
                 .productCount(productRepository.countBySubcategoryId(subcategory.getId()))
                 .createdAt(subcategory.getCreatedAt())

@@ -39,6 +39,7 @@ public class CategoryServiceImpl implements CategoryService {
                 .name(name)
                 .slug(slug)
                 .description(requestDto.getDescription())
+                .imageUrl(requestDto.getImageUrl())
                 .active(requestDto.getActive() != null ? requestDto.getActive() : true)
                 .build();
         return toResponseDto(categoryRepository.save(category));
@@ -106,6 +107,7 @@ public class CategoryServiceImpl implements CategoryService {
         existing.setName(name);
         existing.setSlug(slug);
         existing.setDescription(requestDto.getDescription());
+        existing.setImageUrl(requestDto.getImageUrl());
         if (requestDto.getActive() != null) {
             existing.setActive(requestDto.getActive());
         }
@@ -144,6 +146,7 @@ public class CategoryServiceImpl implements CategoryService {
                 .name(category.getName())
                 .slug(category.getSlug())
                 .description(category.getDescription())
+                .imageUrl(category.getImageUrl())
                 .active(category.getActive())
                 .subcategoryCount(subcategoryRepository.countByCategoryId(category.getId()))
                 .productCount(productRepository.countByCategoryEntityId(category.getId()))

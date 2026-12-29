@@ -1,159 +1,201 @@
 ================================================================================
-PARASHOP API ROUTES & JSON SCHEMAS
+PARASHOP API ROUTES, URLS, PORTS & JSON SCHEMAS
 ================================================================================
 
 Gateway Base URL : http://localhost:8080
 Keycloak Realm   : http://localhost:8180/realms/parashop
 Auth Header      : Authorization: Bearer <ACCESS_TOKEN>
-                   (Required for all /api/** routes when APP_SECURITY_ENABLED=true)
-                   (Public: /actuator/health, /actuator/info)
 
-Direct Service Ports:
-- customer-service     : 8081
-- product-service      : 8082
-- inventory-service    : 8083
-- notification-service : 8084
-- discovery-service    : 8761
-- config-service       : 8888
+Service Ports & Security Defaults (from application.yml):
+- gateway-service      : http://localhost:8080
+- customer-service     : http://localhost:8081  (app.security.enabled=true)
+- product-service      : http://localhost:8082  (app.security.enabled=false)
+- inventory-service    : http://localhost:8083  (app.security.enabled=false)
+- notification-service : http://localhost:8084  (app.security.enabled=false)
+- discovery-service    : http://localhost:8761
+- config-service       : http://localhost:8888
+
+Gateway Routing Summary (gateway-service/src/main/resources/application.yml):
+- http://localhost:8080/api/customers/**     -> lb://customer-service     (8081)
+- http://localhost:8080/api/products/**      -> lb://product-service      (8082)
+- http://localhost:8080/api/inventories/**   -> lb://inventory-service    (8083)
+- http://localhost:8080/api/notifications/** -> lb://notification-service (8084)
+
+Direct-Only Prefixes (NOT currently routed through gateway-service :8080):
+- http://localhost:8081/api/users/**
+- http://localhost:8081/api/baskets/**
+- http://localhost:8081/api/orders/**
+- http://localhost:8082/api/admin/**
+- http://localhost:8082/api/categories/**
+- http://localhost:8082/api/subcategories/**
 
 ================================================================================
-1. ADMIN DASHBOARD & MANAGEMENT (product-service -> /api/admin)
+1. ADMIN DASHBOARD & MANAGEMENT (product-service | Port 8082 | Direct only)
 ================================================================================
+Base URL : http://localhost:8082/api/admin
+Gateway  : Not configured on port 8080
+Auth     : Public by default (app.security.enabled=false)
 
-GET    /api/admin/dashboard
+GET    http://localhost:8082/api/admin/dashboard
   Description : Get dashboard summary stats, per-category breakdown, and 5 recent products.
+  Request     : None
   Response    : 200 OK (DashboardSummaryDto)
   {
-    "totalCategories": 5,
-    "activeCategories": 4,
-    "totalSubcategories": 12,
-    "activeSubcategories": 10,
-    "totalProducts": 40,
-    "activeProducts": 35,
-    "inactiveProducts": 5,
-    "averageProductPrice": 185.50,
+    "totalCategories": "long",
+    "activeCategories": "long",
+    "totalSubcategories": "long",
+    "activeSubcategories": "long",
+    "totalProducts": "long",
+    "activeProducts": "long",
+    "inactiveProducts": "long",
+    "averageProductPrice": "decimal",
     "categoryBreakdown": [
       {
-        "categoryId": 1,
-        "categoryName": "Skincare",
-        "active": true,
-        "subcategoryCount": 3,
-        "productCount": 12
+        "categoryId": "long",
+        "categoryName": "string",
+        "active": "boolean",
+        "subcategoryCount": "long",
+        "productCount": "long"
       }
     ],
-    "recentProducts": [ /* up to 5 ProductResponseDto objects */ ]
+    "recentProducts": [ "ProductResponseDto (up to 5)" ]
   }
 
-POST   /api/admin/products
+POST   http://localhost:8082/api/admin/products
   Description : Create a new product (supports categoryId and/or subcategoryId).
   Request     : ProductRequestDto
   Response    : 201 Created (ProductResponseDto)
 
-GET    /api/admin/products
+GET    http://localhost:8082/api/admin/products
   Description : List products.
   Query Params: ?categoryId=Long, ?subcategoryId=Long, ?name=String, ?active=Boolean
+  Request     : None
   Response    : 200 OK (ProductResponseDto[])
 
-GET    /api/admin/products/{id}
+GET    http://localhost:8082/api/admin/products/{id}
   Description : Get a product by ID.
+  Request     : None
   Response    : 200 OK (ProductResponseDto) | 404 Not Found
 
-PUT    /api/admin/products/{id}
+PUT    http://localhost:8082/api/admin/products/{id}
   Description : Update a product by ID.
   Request     : ProductRequestDto
   Response    : 200 OK (ProductResponseDto) | 404 Not Found | 409 Conflict
 
-PATCH  /api/admin/products/{id}/toggle-active
+PATCH  http://localhost:8082/api/admin/products/{id}/toggle-active
   Description : Toggle a product's active/inactive status.
+  Request     : None
   Response    : 200 OK (ProductResponseDto)
 
-DELETE /api/admin/products/{id}
+DELETE http://localhost:8082/api/admin/products/{id}
   Description : Delete a product by ID.
+  Request     : None
   Response    : 204 No Content
 
-POST   /api/admin/categories
+POST   http://localhost:8082/api/admin/categories
   Description : Create a new category (slug auto-generated if omitted).
   Request     : CategoryRequestDto
   Response    : 201 Created (CategoryResponseDto) | 409 Conflict
 
-GET    /api/admin/categories
+GET    http://localhost:8082/api/admin/categories
   Description : List categories.
   Query Params: ?name=String, ?active=Boolean
+  Request     : None
   Response    : 200 OK (CategoryResponseDto[])
 
-GET    /api/admin/categories/{id}
+GET    http://localhost:8082/api/admin/categories/{id}
   Description : Get a category by ID (includes subcategory and product counts).
+  Request     : None
   Response    : 200 OK (CategoryResponseDto) | 404 Not Found
 
-PUT    /api/admin/categories/{id}
+PUT    http://localhost:8082/api/admin/categories/{id}
   Description : Update a category by ID.
   Request     : CategoryRequestDto
   Response    : 200 OK (CategoryResponseDto) | 404 Not Found | 409 Conflict
 
-PATCH  /api/admin/categories/{id}/toggle-active
+PATCH  http://localhost:8082/api/admin/categories/{id}/toggle-active
   Description : Toggle a category's active/inactive status.
+  Request     : None
   Response    : 200 OK (CategoryResponseDto)
 
-DELETE /api/admin/categories/{id}
+DELETE http://localhost:8082/api/admin/categories/{id}
   Description : Delete a category by ID (cascades to its subcategories).
+  Request     : None
   Response    : 204 No Content
 
-POST   /api/admin/subcategories
+POST   http://localhost:8082/api/admin/subcategories
   Description : Create a new subcategory under a parent category.
   Request     : SubcategoryRequestDto
   Response    : 201 Created (SubcategoryResponseDto) | 409 Conflict
 
-GET    /api/admin/subcategories
+GET    http://localhost:8082/api/admin/subcategories
   Description : List subcategories.
   Query Params: ?categoryId=Long, ?active=Boolean
+  Request     : None
   Response    : 200 OK (SubcategoryResponseDto[])
 
-GET    /api/admin/subcategories/{id}
+GET    http://localhost:8082/api/admin/subcategories/{id}
   Description : Get a subcategory by ID (includes product count).
+  Request     : None
   Response    : 200 OK (SubcategoryResponseDto) | 404 Not Found
 
-PUT    /api/admin/subcategories/{id}
+PUT    http://localhost:8082/api/admin/subcategories/{id}
   Description : Update a subcategory by ID.
   Request     : SubcategoryRequestDto
   Response    : 200 OK (SubcategoryResponseDto) | 404 Not Found | 409 Conflict
 
-PATCH  /api/admin/subcategories/{id}/toggle-active
+PATCH  http://localhost:8082/api/admin/subcategories/{id}/toggle-active
   Description : Toggle a subcategory's active/inactive status.
+  Request     : None
   Response    : 200 OK (SubcategoryResponseDto)
 
-DELETE /api/admin/subcategories/{id}
+DELETE http://localhost:8082/api/admin/subcategories/{id}
   Description : Delete a subcategory by ID.
+  Request     : None
   Response    : 204 No Content
 
 ================================================================================
-2. PRODUCTS (product-service -> /api/products)
+2. PRODUCTS (product-service | Port 8082 | Gateway Port 8080)
 ================================================================================
+Direct URL  : http://localhost:8082/api/products
+Gateway URL : http://localhost:8080/api/products
+Auth        : Public by default (app.security.enabled=false)
 
-POST   /api/products
+POST   http://localhost:8080/api/products
+       (Direct: http://localhost:8082/api/products)
   Description : Create a new product.
   Request     : ProductRequestDto
   Response    : 201 Created (ProductResponseDto)
 
-GET    /api/products
+GET    http://localhost:8080/api/products
+       (Direct: http://localhost:8082/api/products)
   Description : List products.
   Query Params: ?category=String, ?categoryId=Long, ?subcategoryId=Long, ?name=String, ?activeOnly=true
+  Request     : None
   Response    : 200 OK (ProductResponseDto[])
 
-GET    /api/products/{id}
+GET    http://localhost:8080/api/products/{id}
+       (Direct: http://localhost:8082/api/products/{id})
   Description : Get a product by ID.
+  Request     : None
   Response    : 200 OK (ProductResponseDto) | 404 Not Found
 
-GET    /api/products/sku/{sku}
+GET    http://localhost:8080/api/products/sku/{sku}
+       (Direct: http://localhost:8082/api/products/sku/{sku})
   Description : Get a product by SKU.
+  Request     : None
   Response    : 200 OK (ProductResponseDto) | 404 Not Found
 
-PUT    /api/products/{id}
+PUT    http://localhost:8080/api/products/{id}
+       (Direct: http://localhost:8082/api/products/{id})
   Description : Update a product by ID.
   Request     : ProductRequestDto
   Response    : 200 OK (ProductResponseDto)
 
-DELETE /api/products/{id}
+DELETE http://localhost:8080/api/products/{id}
+       (Direct: http://localhost:8082/api/products/{id})
   Description : Delete a product by ID.
+  Request     : None
   Response    : 204 No Content
 
 --- Schemas: Product ---
@@ -166,6 +208,7 @@ ProductRequestDto:
     "categoryId": "long (optional, FK -> categories.id)",
     "subcategoryId": "long (optional, FK -> subcategories.id; must belong to categoryId)",
     "description": "string (optional, max 1000)",
+    "imageUrl": "string (optional, max 500)",
     "price": "decimal (required, >= 0.01)",
     "active": "boolean (optional, default true)"
   }
@@ -181,6 +224,7 @@ ProductResponseDto:
     "subcategoryId": "long | null",
     "subcategoryName": "string | null",
     "description": "string | null",
+    "imageUrl": "string | null",
     "price": "decimal",
     "active": "boolean",
     "createdAt": "datetime (ISO-8601)",
@@ -188,38 +232,46 @@ ProductResponseDto:
   }
 
 ================================================================================
-3. CATEGORIES (product-service -> /api/categories)
+3. CATEGORIES (product-service | Port 8082 | Direct only)
 ================================================================================
+Base URL : http://localhost:8082/api/categories
+Gateway  : Not configured on port 8080
+Auth     : Public by default (app.security.enabled=false)
 
-POST   /api/categories
+POST   http://localhost:8082/api/categories
   Description : Create a new category.
   Request     : CategoryRequestDto
   Response    : 201 Created (CategoryResponseDto)
 
-GET    /api/categories
+GET    http://localhost:8082/api/categories
   Description : List categories.
   Query Params: ?name=String, ?activeOnly=true
+  Request     : None
   Response    : 200 OK (CategoryResponseDto[])
 
-GET    /api/categories/{id}
+GET    http://localhost:8082/api/categories/{id}
   Description : Get a category by ID.
+  Request     : None
   Response    : 200 OK (CategoryResponseDto)
 
-GET    /api/categories/slug/{slug}
+GET    http://localhost:8082/api/categories/slug/{slug}
   Description : Get a category by slug.
+  Request     : None
   Response    : 200 OK (CategoryResponseDto)
 
-GET    /api/categories/{id}/subcategories
+GET    http://localhost:8082/api/categories/{id}/subcategories
   Description : List all subcategories belonging to a category.
+  Request     : None
   Response    : 200 OK (SubcategoryResponseDto[])
 
-PUT    /api/categories/{id}
+PUT    http://localhost:8082/api/categories/{id}
   Description : Update a category by ID.
   Request     : CategoryRequestDto
   Response    : 200 OK (CategoryResponseDto)
 
-DELETE /api/categories/{id}
+DELETE http://localhost:8082/api/categories/{id}
   Description : Delete a category by ID.
+  Request     : None
   Response    : 204 No Content
 
 --- Schemas: Category ---
@@ -228,6 +280,7 @@ CategoryRequestDto:
     "name": "string (required, max 100, unique)",
     "slug": "string (optional, max 120, unique, auto-generated from name if omitted)",
     "description": "string (optional, max 500)",
+    "imageUrl": "string (optional, max 500)",
     "active": "boolean (optional, default true)"
   }
 
@@ -237,6 +290,7 @@ CategoryResponseDto:
     "name": "string",
     "slug": "string",
     "description": "string | null",
+    "imageUrl": "string | null",
     "active": "boolean",
     "subcategoryCount": "long",
     "productCount": "long",
@@ -245,34 +299,41 @@ CategoryResponseDto:
   }
 
 ================================================================================
-4. SUBCATEGORIES (product-service -> /api/subcategories)
+4. SUBCATEGORIES (product-service | Port 8082 | Direct only)
 ================================================================================
+Base URL : http://localhost:8082/api/subcategories
+Gateway  : Not configured on port 8080
+Auth     : Public by default (app.security.enabled=false)
 
-POST   /api/subcategories
+POST   http://localhost:8082/api/subcategories
   Description : Create a new subcategory.
   Request     : SubcategoryRequestDto
   Response    : 201 Created (SubcategoryResponseDto)
 
-GET    /api/subcategories
+GET    http://localhost:8082/api/subcategories
   Description : List subcategories.
   Query Params: ?categoryId=Long, ?activeOnly=true
+  Request     : None
   Response    : 200 OK (SubcategoryResponseDto[])
 
-GET    /api/subcategories/{id}
+GET    http://localhost:8082/api/subcategories/{id}
   Description : Get a subcategory by ID.
+  Request     : None
   Response    : 200 OK (SubcategoryResponseDto)
 
-GET    /api/subcategories/slug/{slug}
+GET    http://localhost:8082/api/subcategories/slug/{slug}
   Description : Get a subcategory by slug.
+  Request     : None
   Response    : 200 OK (SubcategoryResponseDto)
 
-PUT    /api/subcategories/{id}
+PUT    http://localhost:8082/api/subcategories/{id}
   Description : Update a subcategory by ID.
   Request     : SubcategoryRequestDto
   Response    : 200 OK (SubcategoryResponseDto)
 
-DELETE /api/subcategories/{id}
+DELETE http://localhost:8082/api/subcategories/{id}
   Description : Delete a subcategory by ID.
+  Request     : None
   Response    : 204 No Content
 
 --- Schemas: Subcategory ---
@@ -282,6 +343,7 @@ SubcategoryRequestDto:
     "name": "string (required, max 100, unique per category)",
     "slug": "string (optional, max 120, unique, auto-generated if omitted)",
     "description": "string (optional, max 500)",
+    "imageUrl": "string (optional, max 500)",
     "active": "boolean (optional, default true)"
   }
 
@@ -293,6 +355,7 @@ SubcategoryResponseDto:
     "name": "string",
     "slug": "string",
     "description": "string | null",
+    "imageUrl": "string | null",
     "active": "boolean",
     "productCount": "long",
     "createdAt": "datetime (ISO-8601)",
@@ -300,47 +363,65 @@ SubcategoryResponseDto:
   }
 
 ================================================================================
-5. USERS (customer-service -> /api/users)
+5. USERS (customer-service | Port 8081 | Direct only)
 ================================================================================
+Base URL : http://localhost:8081/api/users
+Gateway  : Not configured on port 8080
+Auth     : app.security.enabled=true (see per-route Auth below)
 
-POST   /api/users
+POST   http://localhost:8081/api/users
+  Auth        : Public
   Description : Register/create a new user (password is BCrypt-hashed).
   Request     : UserRequestDto (password required on create)
   Response    : 201 Created (UserResponseDto) | 409 Conflict
 
-POST   /api/users/login
-  Description : Verify user credentials (email or username + password).
+POST   http://localhost:8081/api/users/login
+  Auth        : Public
+  Description : Authenticate user credentials (email or username + password) and return Keycloak tokens + user profile.
   Request     : LoginRequestDto
-  Response    : 200 OK (UserResponseDto) | 400 Bad Request | 409 Conflict (disabled)
+  Response    : 200 OK (LoginResponseDto) | 400 Bad Request | 409 Conflict (disabled)
 
-GET    /api/users
+GET    http://localhost:8081/api/users
+  Auth        : ROLE_ADMIN
   Description : List users.
   Query Params: ?role=USER|ADMIN, ?active=true|false
+  Request     : None
   Response    : 200 OK (UserResponseDto[])
 
-GET    /api/users/{id}
+GET    http://localhost:8081/api/users/{id}
+  Auth        : ROLE_USER or ROLE_ADMIN
   Description : Get a user by ID.
+  Request     : None
   Response    : 200 OK (UserResponseDto) | 404 Not Found
 
-GET    /api/users/email/{email}
+GET    http://localhost:8081/api/users/email/{email}
+  Auth        : ROLE_ADMIN
   Description : Get a user by email address.
+  Request     : None
   Response    : 200 OK (UserResponseDto) | 404 Not Found
 
-GET    /api/users/username/{username}
+GET    http://localhost:8081/api/users/username/{username}
+  Auth        : ROLE_ADMIN
   Description : Get a user by username.
+  Request     : None
   Response    : 200 OK (UserResponseDto) | 404 Not Found
 
-PUT    /api/users/{id}
+PUT    http://localhost:8081/api/users/{id}
+  Auth        : ROLE_USER or ROLE_ADMIN
   Description : Update a user profile (password optional on update).
   Request     : UserRequestDto
   Response    : 200 OK (UserResponseDto) | 404 Not Found | 409 Conflict
 
-PATCH  /api/users/{id}/toggle-active
+PATCH  http://localhost:8081/api/users/{id}/toggle-active
+  Auth        : ROLE_ADMIN
   Description : Toggle a user's active/inactive status.
+  Request     : None
   Response    : 200 OK (UserResponseDto)
 
-DELETE /api/users/{id}
+DELETE http://localhost:8081/api/users/{id}
+  Auth        : ROLE_ADMIN
   Description : Delete a user by ID.
+  Request     : None
   Response    : 204 No Content
 
 --- Schemas: User ---
@@ -364,6 +445,16 @@ LoginRequestDto:
     "password": "string (required)"
   }
 
+LoginResponseDto:
+  {
+    "accessToken": "string",
+    "refreshToken": "string",
+    "tokenType": "string (e.g. Bearer)",
+    "expiresIn": "long (seconds)",
+    "refreshExpiresIn": "long (seconds)",
+    "user": "UserResponseDto"
+  }
+
 UserResponseDto:
   {
     "id": "long",
@@ -381,29 +472,35 @@ UserResponseDto:
   }
 
 ================================================================================
-6. BASKETS / SHOPPING CART (customer-service -> /api/baskets)
+6. BASKETS / SHOPPING CART (customer-service | Port 8081 | Direct only)
 ================================================================================
+Base URL : http://localhost:8081/api/baskets
+Gateway  : Not configured on port 8080
+Auth     : Authenticated (Bearer JWT)
 
-GET    /api/baskets/user/{userId}
+GET    http://localhost:8081/api/baskets/user/{userId}
   Description : Get a user's basket (auto-created if none exists).
+  Request     : None
   Response    : 200 OK (BasketResponseDto) | 404 Not Found (user missing)
 
-POST   /api/baskets/user/{userId}/items
+POST   http://localhost:8081/api/baskets/user/{userId}/items
   Description : Add a product to the basket (increments quantity if already in basket).
   Request     : BasketItemRequestDto
   Response    : 200 OK (BasketResponseDto)
 
-PUT    /api/baskets/user/{userId}/items/{itemId}
+PUT    http://localhost:8081/api/baskets/user/{userId}/items/{itemId}
   Description : Update quantity of an item in the basket.
   Request     : BasketItemUpdateDto
   Response    : 200 OK (BasketResponseDto) | 404 Not Found
 
-DELETE /api/baskets/user/{userId}/items/{itemId}
+DELETE http://localhost:8081/api/baskets/user/{userId}/items/{itemId}
   Description : Remove a single item from the basket.
+  Request     : None
   Response    : 200 OK (BasketResponseDto) | 404 Not Found
 
-DELETE /api/baskets/user/{userId}
+DELETE http://localhost:8081/api/baskets/user/{userId}
   Description : Clear all items from the user's basket.
+  Request     : None
   Response    : 204 No Content
 
 --- Schemas: Basket ---
@@ -440,42 +537,51 @@ BasketResponseDto:
   }
 
 ================================================================================
-7. ORDERS / COMMAND PASS (customer-service -> /api/orders)
+7. ORDERS / COMMAND PASS (customer-service | Port 8081 | Direct only)
 ================================================================================
+Base URL : http://localhost:8081/api/orders
+Gateway  : Not configured on port 8080
+Auth     : Authenticated (Bearer JWT)
 
-POST   /api/orders/user/{userId}
+POST   http://localhost:8081/api/orders/user/{userId}
   Description : Place an order (pass commande) from the user's basket and clear the basket.
   Request     : PlaceOrderRequestDto (optional body; defaults shipping fields from user profile)
   Response    : 201 Created (OrderResponseDto) | 404 Not Found | 409 Conflict (empty basket)
 
-GET    /api/orders
+GET    http://localhost:8081/api/orders
   Description : List all orders (newest first).
   Query Params: ?status=PENDING|CONFIRMED|SHIPPED|DELIVERED|CANCELLED
+  Request     : None
   Response    : 200 OK (OrderResponseDto[])
 
-GET    /api/orders/user/{userId}
+GET    http://localhost:8081/api/orders/user/{userId}
   Description : Get order history for a specific user.
+  Request     : None
   Response    : 200 OK (OrderResponseDto[]) | 404 Not Found
 
-GET    /api/orders/{id}
+GET    http://localhost:8081/api/orders/{id}
   Description : Get an order by ID.
+  Request     : None
   Response    : 200 OK (OrderResponseDto) | 404 Not Found
 
-GET    /api/orders/number/{orderNumber}
+GET    http://localhost:8081/api/orders/number/{orderNumber}
   Description : Get an order by its generated order number (e.g. CMD-XXXXXXXX).
+  Request     : None
   Response    : 200 OK (OrderResponseDto) | 404 Not Found
 
-PATCH  /api/orders/{id}/status
+PATCH  http://localhost:8081/api/orders/{id}/status
   Description : Update order status.
   Request     : OrderStatusUpdateDto
   Response    : 200 OK (OrderResponseDto) | 404 Not Found
 
-PATCH  /api/orders/{id}/cancel
+PATCH  http://localhost:8081/api/orders/{id}/cancel
   Description : Cancel an order (allowed before SHIPPED or DELIVERED).
+  Request     : None
   Response    : 200 OK (OrderResponseDto) | 409 Conflict
 
-DELETE /api/orders/{id}
+DELETE http://localhost:8081/api/orders/{id}
   Description : Delete an order by ID.
+  Request     : None
   Response    : 204 No Content
 
 --- Schemas: Order ---
@@ -519,34 +625,47 @@ OrderResponseDto:
   }
 
 ================================================================================
-8. CUSTOMERS (customer-service -> /api/customers)
+8. CUSTOMERS (customer-service | Port 8081 | Gateway Port 8080)
 ================================================================================
+Direct URL  : http://localhost:8081/api/customers
+Gateway URL : http://localhost:8080/api/customers
+Auth        : Authenticated (Bearer JWT)
 
-POST   /api/customers
+POST   http://localhost:8080/api/customers
+       (Direct: http://localhost:8081/api/customers)
   Description : Create a new customer.
   Request     : CustomerRequestDto
   Response    : 201 Created (CustomerResponseDto) | 409 Conflict
 
-GET    /api/customers
+GET    http://localhost:8080/api/customers
+       (Direct: http://localhost:8081/api/customers)
   Description : List all customers.
   Query Params: ?lastName=String
+  Request     : None
   Response    : 200 OK (CustomerResponseDto[])
 
-GET    /api/customers/{id}
+GET    http://localhost:8080/api/customers/{id}
+       (Direct: http://localhost:8081/api/customers/{id})
   Description : Get a customer by ID.
+  Request     : None
   Response    : 200 OK (CustomerResponseDto) | 404 Not Found
 
-GET    /api/customers/email/{email}
+GET    http://localhost:8080/api/customers/email/{email}
+       (Direct: http://localhost:8081/api/customers/email/{email})
   Description : Get a customer by email address.
+  Request     : None
   Response    : 200 OK (CustomerResponseDto) | 404 Not Found
 
-PUT    /api/customers/{id}
+PUT    http://localhost:8080/api/customers/{id}
+       (Direct: http://localhost:8081/api/customers/{id})
   Description : Update a customer by ID.
   Request     : CustomerRequestDto
   Response    : 200 OK (CustomerResponseDto)
 
-DELETE /api/customers/{id}
+DELETE http://localhost:8080/api/customers/{id}
+       (Direct: http://localhost:8081/api/customers/{id})
   Description : Delete a customer by ID.
+  Request     : None
   Response    : 204 No Content
 
 --- Schemas: Customer ---
@@ -576,37 +695,53 @@ CustomerResponseDto:
   }
 
 ================================================================================
-9. INVENTORIES (inventory-service -> /api/inventories)
+9. INVENTORIES (inventory-service | Port 8083 | Gateway Port 8080)
 ================================================================================
+Direct URL  : http://localhost:8083/api/inventories
+Gateway URL : http://localhost:8080/api/inventories
+Auth        : Public by default (app.security.enabled=false)
 
-POST   /api/inventories
+POST   http://localhost:8080/api/inventories
+       (Direct: http://localhost:8083/api/inventories)
   Description : Create an inventory record for a product.
   Request     : InventoryRequestDto
   Response    : 201 Created (InventoryResponseDto)
 
-GET    /api/inventories
+GET    http://localhost:8080/api/inventories
+       (Direct: http://localhost:8083/api/inventories)
   Description : List all inventory records.
+  Request     : None
   Response    : 200 OK (InventoryResponseDto[])
 
-GET    /api/inventories/low-stock
+GET    http://localhost:8080/api/inventories/low-stock
+       (Direct: http://localhost:8083/api/inventories/low-stock)
   Description : List records with quantity at or below low-stock threshold.
+  Request     : None
   Response    : 200 OK (InventoryResponseDto[])
 
-GET    /api/inventories/{id}
+GET    http://localhost:8080/api/inventories/{id}
+       (Direct: http://localhost:8083/api/inventories/{id})
   Description : Get an inventory record by ID.
+  Request     : None
   Response    : 200 OK (InventoryResponseDto) | 404 Not Found
 
-GET    /api/inventories/product/{productId}
+GET    http://localhost:8080/api/inventories/product/{productId}
+       (Direct: http://localhost:8083/api/inventories/product/{productId})
   Description : Get inventory record by product ID.
+  Request     : None
   Response    : 200 OK (InventoryResponseDto) | 404 Not Found
 
-GET    /api/inventories/sku/{sku}
+GET    http://localhost:8080/api/inventories/sku/{sku}
+       (Direct: http://localhost:8083/api/inventories/sku/{sku})
   Description : Get inventory record by SKU.
+  Request     : None
   Response    : 200 OK (InventoryResponseDto) | 404 Not Found
 
-GET    /api/inventories/product/{productId}/in-stock
+GET    http://localhost:8080/api/inventories/product/{productId}/in-stock
+       (Direct: http://localhost:8083/api/inventories/product/{productId}/in-stock)
   Description : Check if a product has enough stock.
   Query Params: ?quantity=1 (default 1)
+  Request     : None
   Response    : 200 OK
   {
     "productId": "long",
@@ -614,23 +749,28 @@ GET    /api/inventories/product/{productId}/in-stock
     "inStock": "boolean"
   }
 
-PUT    /api/inventories/{id}
+PUT    http://localhost:8080/api/inventories/{id}
+       (Direct: http://localhost:8083/api/inventories/{id})
   Description : Update an inventory record by ID.
   Request     : InventoryRequestDto
   Response    : 200 OK (InventoryResponseDto)
 
-PATCH  /api/inventories/product/{productId}/deduct
+PATCH  http://localhost:8080/api/inventories/product/{productId}/deduct
+       (Direct: http://localhost:8083/api/inventories/product/{productId}/deduct)
   Description : Deduct stock quantity for a product.
   Request     : StockAdjustmentDto
   Response    : 200 OK (InventoryResponseDto)
 
-PATCH  /api/inventories/product/{productId}/restock
+PATCH  http://localhost:8080/api/inventories/product/{productId}/restock
+       (Direct: http://localhost:8083/api/inventories/product/{productId}/restock)
   Description : Restock (add quantity) for a product.
   Request     : StockAdjustmentDto
   Response    : 200 OK (InventoryResponseDto)
 
-DELETE /api/inventories/{id}
+DELETE http://localhost:8080/api/inventories/{id}
+       (Direct: http://localhost:8083/api/inventories/{id})
   Description : Delete an inventory record by ID.
+  Request     : None
   Response    : 204 No Content
 
 --- Schemas: Inventory ---
@@ -660,29 +800,41 @@ InventoryResponseDto:
   }
 
 ================================================================================
-10. NOTIFICATIONS (notification-service -> /api/notifications)
+10. NOTIFICATIONS (notification-service | Port 8084 | Gateway Port 8080)
 ================================================================================
+Direct URL  : http://localhost:8084/api/notifications
+Gateway URL : http://localhost:8080/api/notifications
+Auth        : Public by default (app.security.enabled=false)
 
-POST   /api/notifications
+POST   http://localhost:8080/api/notifications
+       (Direct: http://localhost:8084/api/notifications)
   Description : Create a new notification.
   Request     : NotificationRequestDto
   Response    : 201 Created (NotificationResponseDto)
 
-GET    /api/notifications
+GET    http://localhost:8080/api/notifications
+       (Direct: http://localhost:8084/api/notifications)
   Description : List notifications.
   Query Params: ?type=String, ?status=UNREAD|READ, ?productId=Long
+  Request     : None
   Response    : 200 OK (NotificationResponseDto[])
 
-GET    /api/notifications/{id}
+GET    http://localhost:8080/api/notifications/{id}
+       (Direct: http://localhost:8084/api/notifications/{id})
   Description : Get a notification by ID.
+  Request     : None
   Response    : 200 OK (NotificationResponseDto) | 404 Not Found
 
-PATCH  /api/notifications/{id}/read
+PATCH  http://localhost:8080/api/notifications/{id}/read
+       (Direct: http://localhost:8084/api/notifications/{id}/read)
   Description : Mark a notification as read.
+  Request     : None
   Response    : 200 OK (NotificationResponseDto)
 
-DELETE /api/notifications/{id}
+DELETE http://localhost:8080/api/notifications/{id}
+       (Direct: http://localhost:8084/api/notifications/{id})
   Description : Delete a notification by ID.
+  Request     : None
   Response    : 204 No Content
 
 --- Schemas: Notification ---
@@ -713,12 +865,18 @@ NotificationResponseDto:
 11. ACTUATOR / HEALTH (all services, public)
 ================================================================================
 
-GET    /actuator/health
+GET    http://localhost:<PORT>/actuator/health
+  Ports       : 8080 (gateway), 8081 (customer), 8082 (product),
+                8083 (inventory), 8084 (notification),
+                8761 (discovery), 8888 (config)
   Description : Service health status and details.
+  Request     : None
   Response    : 200 OK { "status": "UP", ... }
 
-GET    /actuator/info
+GET    http://localhost:<PORT>/actuator/info
+  Ports       : 8080, 8081, 8082, 8083, 8084, 8761, 8888
   Description : Service info metadata.
+  Request     : None
   Response    : 200 OK { ... }
 
 ================================================================================

@@ -22,6 +22,7 @@ public class ProductResponseDto {
     private Long subcategoryId;
     private String subcategoryName;
     private String description;
+    private String imageUrl;
     private BigDecimal price;
     private Boolean active;
     private LocalDateTime createdAt;

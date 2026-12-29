@@ -1,28 +1,52 @@
+
 server:
   port: 8080
 
 spring:
   application:
     name: gateway-service
+
   config:
     import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+
   cloud:
     gateway:
       server:
         webmvc:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                # Flutter mobile clients do not enforce browser CORS. These
+                # patterns cover local Flutter Web dev servers on any port.
+                allowedOriginPatterns:
+                  - "http://localhost:*"
+                  - "http://127.0.0.1:*"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders:
+                  - "*"
+                allowCredentials: true
           routes:
             - id: customer-service
               uri: lb://customer-service
               predicates:
                 - Path=/api/customers/**
+
             - id: product-service
               uri: lb://product-service
               predicates:
                 - Path=/api/products/**
+
             - id: inventory-service
               uri: lb://inventory-service
               predicates:
                 - Path=/api/inventories/**
+
             - id: notification-service
               uri: lb://notification-service
               predicates:

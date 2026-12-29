@@ -18,6 +18,7 @@ public class SubcategoryResponseDto {
     private String name;
     private String slug;
     private String description;
+    private String imageUrl;
     private Boolean active;
     private long productCount;
     private LocalDateTime createdAt;

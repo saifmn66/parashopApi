@@ -12,6 +12,9 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -23,16 +26,13 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    @Value("${app.security.enabled:false}")
+    @Value("${app.security.enabled:true}")
     private boolean securityEnabled;
 
-    /**
-     * Extract Keycloak realm roles from JWT.
-     * Lowercase Keycloak roles are converted to uppercase Spring roles.
-     *
-     * user  -> ROLE_USER
-     * admin -> ROLE_ADMIN
-     */
+    // ==========================================
+    // KEYCLOAK ROLE CONVERTER
+    // ==========================================
+
     @Bean
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
 
@@ -65,9 +65,10 @@ public class SecurityConfig {
         return converter;
     }
 
-    /**
-     * Configure public and protected endpoints.
-     */
+    // ==========================================
+    // SECURITY FILTER CHAIN
+    // ==========================================
+
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -75,103 +76,139 @@ public class SecurityConfig {
     ) throws Exception {
 
         http
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf.disable())
+
             .sessionManagement(session ->
                     session.sessionCreationPolicy(
                             SessionCreationPolicy.STATELESS
                     )
             );
 
+        // ==========================================
+        // SECURITY DISABLED
+        // ==========================================
+
         if (!securityEnabled) {
 
-            // Security disabled (development only)
             http.authorizeHttpRequests(auth ->
                     auth.anyRequest().permitAll()
             );
 
-        } else {
-
-            http
-                .authorizeHttpRequests(auth -> auth
-
-                    // =====================================
-                    // PUBLIC ENDPOINTS
-                    // =====================================
-
-                    .requestMatchers(
-                            "/actuator/health",
-                            "/actuator/info"
-                    ).permitAll()
-
-                    .requestMatchers(
-                            HttpMethod.POST,
-                            "/api/users",
-                            "/api/users/login"
-                    ).permitAll()
-
-                    // =====================================
-                    // ADMIN ENDPOINTS
-                    // =====================================
-
-                    // List all users
-                    .requestMatchers(
-                            HttpMethod.GET,
-                            "/api/users"
-                    ).hasRole("ADMIN")
-
-                    // Search users
-                    .requestMatchers(
-                            HttpMethod.GET,
-                            "/api/users/email/**",
-                            "/api/users/username/**"
-                    ).hasRole("ADMIN")
-
-                    // Activate / deactivate users
-                    .requestMatchers(
-                            HttpMethod.PATCH,
-                            "/api/users/*/toggle-active"
-                    ).hasRole("ADMIN")
-
-                    // Delete users
-                    .requestMatchers(
-                            HttpMethod.DELETE,
-                            "/api/users/*"
-                    ).hasRole("ADMIN")
-
-                    // =====================================
-                    // AUTHENTICATED ENDPOINTS
-                    // =====================================
-
-                    // Get user profile
-                    .requestMatchers(
-                            HttpMethod.GET,
-                            "/api/users/*"
-                    ).hasAnyRole("USER", "ADMIN")
-
-                    // Update user profile
-                    .requestMatchers(
-                            HttpMethod.PUT,
-                            "/api/users/*"
-                    ).hasAnyRole("USER", "ADMIN")
-
-                    // Everything else requires authentication
-                    .anyRequest().authenticated()
-                )
-
-                // JWT validation using Keycloak
-                .oauth2ResourceServer(oauth ->
-                    oauth.jwt(jwt ->
-                        jwt.jwtAuthenticationConverter(jwtConverter)
-                    )
-                );
+            return http.build();
         }
+
+        // ==========================================
+        // SECURITY ENABLED
+        // ==========================================
+
+        http
+
+            .authorizeHttpRequests(auth -> auth
+
+                // ==================================
+                // PUBLIC ROUTES
+                // ==================================
+
+                .requestMatchers(
+                        "/actuator/health",
+                        "/actuator/info",
+                        "/error"
+                ).permitAll()
+
+                .requestMatchers(
+                        HttpMethod.POST,
+                        "/api/users",
+                        "/api/users/login"
+                ).permitAll()
+
+                // ==================================
+                // ADMIN ROUTES
+                // ==================================
+
+                // Get all users
+                .requestMatchers(
+                        HttpMethod.GET,
+                        "/api/users"
+                ).hasRole("ADMIN")
+
+                // Search users by email or username
+                .requestMatchers(
+                        HttpMethod.GET,
+                        "/api/users/email/**",
+                        "/api/users/username/**"
+                ).hasRole("ADMIN")
+
+                // Activate / deactivate users
+                .requestMatchers(
+                        HttpMethod.PATCH,
+                        "/api/users/*/toggle-active"
+                ).hasRole("ADMIN")
+
+                // Delete users
+                .requestMatchers(
+                        HttpMethod.DELETE,
+                        "/api/users/*"
+                ).hasRole("ADMIN")
+
+                // ==================================
+                // USER AND ADMIN ROUTES
+                // ==================================
+
+                // Get user by ID
+                .requestMatchers(
+                        HttpMethod.GET,
+                        "/api/users/*"
+                ).hasAnyRole("USER", "ADMIN")
+
+                // Update user
+                .requestMatchers(
+                        HttpMethod.PUT,
+                        "/api/users/*"
+                ).hasAnyRole("USER", "ADMIN")
+
+                // ==================================
+                // ALL OTHER ROUTES
+                // ==================================
+
+                .anyRequest().authenticated()
+            )
+
+            // ======================================
+            // KEYCLOAK JWT AUTHENTICATION
+            // ======================================
+
+            .oauth2ResourceServer(oauth ->
+                    oauth.jwt(jwt ->
+                            jwt.jwtAuthenticationConverter(jwtConverter)
+                    )
+            );
 
         return http.build();
     }
 
-    /**
-     * Password encoder for local application passwords.
-     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOriginPatterns(List.of(
+                "http://localhost:*",
+                "http://127.0.0.1:*"
+        ));
+        config.setAllowedMethods(List.of(
+                "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"
+        ));
+        config.setAllowedHeaders(List.of("*"));
+        config.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
+    }
+
+    // ==========================================
+    // PASSWORD ENCODER
+    // ==========================================
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
