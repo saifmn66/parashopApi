@@ -41,5 +41,5 @@ app:
   product-validation:
     enabled: true
   rabbitmq:
-    exchange: parashop.notification.exchange
-    routing-key: notification.low-stock
+    exchange: parashop.exchange
+    routing-key: inventory.low-stock

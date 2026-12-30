@@ -18,6 +18,8 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
+    ignore-migration-patterns:
+      - "*:missing"
     locations: classpath:db/migration
 
   jpa:
@@ -27,6 +29,12 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
 
   security:
     oauth2:
@@ -44,6 +52,13 @@ eureka:
 app:
   security:
     enabled: true
+  rabbitmq:
+    exchange: parashop.exchange
+  outbox:
+    poll-interval-ms: 3000
+    max-retries: 5
+    scheduler:
+      enabled: true
 
   keycloak:
     server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8180}

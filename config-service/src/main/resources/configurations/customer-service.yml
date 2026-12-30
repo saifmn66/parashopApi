@@ -10,6 +10,8 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
+    ignore-migration-patterns:
+      - "*:missing"
     locations: classpath:db/migration
   jpa:
     hibernate:
@@ -18,7 +20,19 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
 
 app:
   security:
     enabled: ${APP_SECURITY_ENABLED:true}
+  rabbitmq:
+    exchange: parashop.exchange
+  outbox:
+    poll-interval-ms: 3000
+    max-retries: 5
+    scheduler:
+      enabled: true

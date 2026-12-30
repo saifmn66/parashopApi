@@ -8,7 +8,7 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Listens for inventory low-stock events from RabbitMQ and records persistent notifications.
+ * Listens for inventory low-stock events from RabbitMQ and records persistent admin notifications.
  */
 @Component
 @RequiredArgsConstructor
@@ -17,7 +17,10 @@ public class LowStockEventListener {
 
     private final NotificationService notificationService;
 
-    @RabbitListener(queues = "${app.rabbitmq.queue:parashop.notification.queue}")
+    @RabbitListener(queues = {
+            "${app.rabbitmq.inventory-queue:inventory.notification.queue}",
+            "${app.rabbitmq.queue:parashop.notification.queue}"
+    })
     public void handleLowStockEvent(LowStockEvent event) {
         log.info("Received low-stock event for productId={}, sku={}", event.getProductId(), event.getSku());
         notificationService.createLowStockNotification(event);

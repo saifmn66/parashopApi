@@ -21,10 +21,10 @@ public class LowStockEventPublisher {
 
     private final RabbitTemplate rabbitTemplate;
 
-    @Value("${app.rabbitmq.exchange:parashop.notification.exchange}")
+    @Value("${app.rabbitmq.exchange:parashop.exchange}")
     private String exchange;
 
-    @Value("${app.rabbitmq.routing-key:notification.low-stock}")
+    @Value("${app.rabbitmq.routing-key:inventory.low-stock}")
     private String routingKey;
 
     public void publishIfLowStock(Inventory inventory) {

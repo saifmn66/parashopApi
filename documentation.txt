@@ -1,0 +1,262 @@
+================================================================================
+                        PARASHOP - PROJECT DOCUMENTATION
+================================================================================
+
+1. PROJECT IDEA
+--------------------------------------------------------------------------------
+ParaShop is a microservices-based e-commerce and medical equipment rental
+platform built with Spring Boot and Spring Cloud. It allows customers to browse
+parapharmacy products organized by categories and subcategories, manage their
+shopping baskets, place and track orders, and rent medical equipment over
+custom date ranges. For administrators, the platform provides centralized
+product and catalog management, real-time inventory tracking with low-stock
+alerts, rental approval and lifecycle tracking, and in-app/email notifications,
+all secured with OAuth2/JWT authentication via Keycloak.
+
+
+2. ARCHITECTURE & SERVICES OVERVIEW
+--------------------------------------------------------------------------------
+The project consists of 8 Spring Boot microservices sharing a MySQL database
+(schema managed by Flyway migrations) and using Eureka for service discovery,
+Spring Cloud Config for centralized configuration, Spring Cloud Gateway as the
+single API entry point, Keycloak for authentication, and RabbitMQ for
+asynchronous event-driven messaging.
+
+Infrastructure Services:
+  1. discovery-service (port 8761)
+     - Eureka Server used by all services for registration and service lookup.
+  2. config-service (port 8888)
+     - Spring Cloud Config Server (native profile) serving centralized YAML
+       configurations from classpath:/configurations.
+  3. gateway-service (port 8080)
+     - Spring Cloud Gateway (WebMVC) acting as the single entry point. Routes
+       incoming HTTP requests to backend services using Eureka load balancing
+       (lb://<service-name>):
+         /api/auth/**, /api/customers/**, /api/users/**,
+         /api/baskets/**, /api/orders/**                      -> customer-service
+         /api/products/**, /api/categories/**,
+         /api/subcategories/**, /api/admin/**                 -> product-service
+         /api/inventories/**                                  -> inventory-service
+         /api/notifications/**                                -> notification-service
+         /api/rentals/**                                      -> rental-service
+
+Business Services:
+  4. customer-service     (port 8081) - Users, auth, customers, baskets, orders,
+                                        and transactional outbox events.
+  5. product-service      (port 8082) - Product catalog, categories, subcategories,
+                                        and admin dashboard summary.
+  6. inventory-service    (port 8083) - Product stock tracking and low-stock alerts.
+  7. notification-service (port 8084) - Persistent in-app & optional email
+                                        notifications consuming RabbitMQ events.
+  8. rental-service       (port 8085) - Medical equipment catalog, physical units,
+                                        and rental booking/lifecycle management.
+
+
+3. ENTITIES PER SERVICE
+--------------------------------------------------------------------------------
+(Infrastructure services — discovery-service, config-service, gateway-service —
+do not have database entities.)
+
+[A] customer-service (port 8081)
+  - Customer (table: customers)
+      Fields: id, firstName, lastName, email (unique), phone, address, city,
+              postalCode, createdAt, updatedAt
+  - User (table: users)
+      Fields: id, username (unique), email (unique), password, fullName, phone,
+              address, city, postalCode, role (enum UserRole: USER, ADMIN),
+              active, createdAt, updatedAt
+  - Basket (table: baskets)
+      Fields: id, user (OneToOne -> User), items (OneToMany -> BasketItem),
+              createdAt, updatedAt
+  - BasketItem (table: basket_items)
+      Fields: id, basket (ManyToOne -> Basket), productId, productName,
+              unitPrice, quantity, createdAt, updatedAt
+      Constraint: unique (basket_id, product_id)
+  - Order (table: orders)
+      Fields: id, orderNumber (unique), user (ManyToOne -> User),
+              status (enum OrderStatus: PENDING, PAID, CONFIRMED, SHIPPED,
+              DELIVERED, CANCELLED, PAYMENT_FAILED), totalAmount,
+              shippingAddress, shippingCity, shippingPostalCode, notes,
+              items (OneToMany -> OrderItem), createdAt, updatedAt
+  - OrderItem (table: order_items)
+      Fields: id, order (ManyToOne -> Order), productId, productName,
+              unitPrice, quantity, subtotal
+  - OutboxEvent (table: outbox_events)
+      Fields: id, eventId (unique), aggregateType, aggregateId, eventType,
+              exchangeName, routingKey, payload (TEXT JSON),
+              status (enum OutboxStatus: PENDING, SENT, FAILED),
+              retryCount, lastError, createdAt, publishedAt
+
+[B] product-service (port 8082)
+  - Category (table: categories)
+      Fields: id, name (unique), slug (unique), description, imageUrl, active,
+              subcategories (OneToMany -> Subcategory), createdAt, updatedAt
+  - Subcategory (table: subcategories)
+      Fields: id, category (ManyToOne -> Category), name, slug (unique),
+              description, imageUrl, active, createdAt, updatedAt
+      Constraint: unique (category_id, name)
+  - Product (table: products)
+      Fields: id, sku (unique), name, brand, category (string),
+              categoryEntity (ManyToOne -> Category),
+              subcategory (ManyToOne -> Subcategory),
+              description, imageUrl, price, active, createdAt, updatedAt
+
+[C] inventory-service (port 8083)
+  - Inventory (table: inventories)
+      Fields: id, productId (unique), sku (unique), quantity,
+              lowStockThreshold (default 10), createdAt, updatedAt
+      Helper: isLowStock() returns true when quantity <= lowStockThreshold
+
+[D] notification-service (port 8084)
+  - Notification (table: notifications)
+      Fields: id, eventId, type, audience (default "ADMIN"), recipient, userId,
+              subject, message, productId, sku, orderId, orderNumber,
+              channel (default "IN_APP"), emailSent (default false),
+              status (enum NotificationStatus: UNREAD, READ), createdAt
+
+[E] rental-service (port 8085)
+  - RentalMaterial (table: rental_materials)
+      Fields: id, name (unique), description, brand, category, imageUrl,
+              dailyPrice, weeklyPrice, monthlyPrice, depositAmount,
+              totalQuantity, active, createdAt, updatedAt
+  - RentalMaterialUnit (table: rental_material_units)
+      Fields: id, material (ManyToOne -> RentalMaterial),
+              serialNumber (unique), conditionNote,
+              status (enum MaterialUnitStatus: AVAILABLE, RESERVED, RENTED,
+              MAINTENANCE, DAMAGED), createdAt, updatedAt
+  - Rental (table: rentals)
+      Fields: id, customerId, material (ManyToOne -> RentalMaterial),
+              quantity, startDate, endDate, dailyPriceAtBooking, totalPrice,
+              depositAmount,
+              status (enum RentalStatus: PENDING, CONFIRMED, ACTIVE, COMPLETED,
+              CANCELLED, REJECTED, OVERDUE),
+              notes, expiresAt, createdAt, updatedAt
+
+
+4. SYNCHRONOUS COMMUNICATION BETWEEN SERVICES (HTTP / REST)
+--------------------------------------------------------------------------------
+1. Clients -> gateway-service (8080) -> Business Services
+   - All external REST requests enter through gateway-service, which resolves
+     target service instances via Eureka (discovery-service on port 8761) and
+     forwards them using lb://<service-name>.
+
+2. inventory-service -> product-service
+   - Implemented in ProductClient using a @LoadBalanced RestClient.Builder.
+   - Calls: GET http://product-service/api/products/{id}
+   - Purpose: Validates that the product exists and that its SKU matches before
+     creating/managing an inventory record (controlled by flag
+     app.product-validation.enabled=true).
+
+3. customer-service -> Keycloak (external identity provider)
+   - Implemented in UserServiceImpl using RestClient (keycloakRestClient).
+   - Calls Keycloak's token and logout endpoints
+     (http://localhost:8180/realms/parashop/protocol/openid-connect/token and
+     .../logout) to authenticate users, refresh tokens, and log out.
+   - All business services also act as OAuth2 Resource Servers verifying JWTs
+     against Keycloak's issuer/JWK endpoints (toggleable with
+     APP_SECURITY_ENABLED).
+
+4. All Services -> config-service (8888) & discovery-service (8761)
+   - On startup, services fetch their configuration from config-service and
+     register/heartbeat with discovery-service (Eureka).
+
+
+5. ASYNCHRONOUS COMMUNICATION USING RABBITMQ
+--------------------------------------------------------------------------------
+RabbitMQ (default host: localhost:5672) decouples event producers from
+notification-service so business transactions stay responsive and resilient.
+
+--- Exchanges ---
+  1. parashop.exchange (TopicExchange, durable)
+     - Main exchange for order and inventory events.
+  2. parashop.dlx (DirectExchange, durable)
+     - Dead Letter Exchange used to capture failed notification messages.
+  3. parashop.notification.exchange (TopicExchange, durable)
+     - Used by rental-service for rental lifecycle events and kept in
+       notification-service for backward compatibility with legacy routing.
+
+--- Flow 1: Order Events (customer-service -> notification-service) ---
+Uses the Transactional Outbox Pattern for reliable delivery:
+  1. Inside the order database transaction, OrderServiceImpl calls
+     OutboxService.enqueueOrderEvent(...) to save an OutboxEvent (status=PENDING)
+     in the outbox_events table atomically with the Order write.
+  2. OutboxPublisherScheduler polls PENDING events every 3 seconds
+     (app.outbox.poll-interval-ms=3000) and publishes raw persistent JSON
+     messages via OrderEventPublisher to:
+       Exchange:     parashop.exchange
+       Routing keys:
+         - order.created                 (eventType: ORDER_CREATED)
+         - order.status.<new_status>     (eventType: ORDER_STATUS_CHANGED)
+         - order.cancelled               (eventType: ORDER_STATUS_CHANGED)
+         - order.payment.failed          (eventType: PAYMENT_FAILED)
+     On success, OutboxEvent is marked SENT. On failure, it retries up to 5
+     times (app.outbox.max-retries=5) before being marked FAILED.
+  3. RabbitMQ routes all order.# messages to:
+       Queue: order.notification.queue (durable)
+       DLQ:   order.notification.dlq (via parashop.dlx)
+  4. notification-service's OrderEventListener consumes from
+     order.notification.queue and calls NotificationService.processOrderEvent()
+     to store the notification in the database and optionally send an email.
+
+--- Flow 2: Low-Stock Alerts (inventory-service -> notification-service) ---
+  1. When inventory is updated and quantity <= lowStockThreshold,
+     LowStockEventPublisher sends a LowStockEvent JSON payload directly via
+     RabbitTemplate to:
+       Exchange:    parashop.exchange
+       Routing key: inventory.low-stock
+     (If RabbitMQ is temporarily down, the error is logged without rolling back
+     the stock update transaction.)
+  2. RabbitMQ routes all inventory.# messages to:
+       Queue: inventory.notification.queue (durable)
+       DLQ:   inventory.notification.dlq (via parashop.dlx)
+  3. notification-service's LowStockEventListener consumes from
+     inventory.notification.queue (and the legacy parashop.notification.queue)
+     and calls NotificationService.createLowStockNotification() to persist an
+     admin notification.
+
+--- Flow 3: Rental Lifecycle Events (rental-service) ---
+  1. RentalService publishes a RentalEvent via RentalEventPublisher whenever
+     a rental changes state:
+       Exchange:     parashop.notification.exchange
+       Routing keys: rental.created, rental.cancelled, rental.confirmed,
+                     rental.rejected, rental.activated, rental.completed,
+                     rental.overdue
+     (If RabbitMQ is temporarily down, the error is logged without rolling back
+     the rental transaction.)
+  2. rental-service declares and binds:
+       Queue:   parashop.rental.notification.queue (durable)
+       Binding: rental.# -> parashop.notification.exchange
+     Note: notification-service does not currently declare a @RabbitListener
+     for parashop.rental.notification.queue, so rental events accumulate in
+     that queue ready to be consumed when a listener is added.
+
+--- Reliability & Error Handling in notification-service ---
+  - Message format: JSON (JacksonJsonMessageConverter).
+  - Acknowledge mode: auto, with default-requeue-rejected=false.
+  - Stateless retry interceptor on listener container: up to 2 retries with
+    exponential backoff (1s initial, x2.0 multiplier, 5s max).
+  - After retries are exhausted, RejectAndDontRequeueRecoverer routes the
+    failed message through parashop.dlx to its Dead Letter Queue
+    (order.notification.dlq or inventory.notification.dlq).
+
+--- Summary Diagram ---
+  [customer-service]
+        |  (Outbox table -> Scheduler every 3s)
+        v
+  parashop.exchange  ---(order.#)-----> order.notification.queue     --> [OrderEventListener]
+        ^                                       | (on failure)
+        |                                       v
+        |                                 parashop.dlx -> order.notification.dlq
+        |
+  [inventory-service] --(inventory.low-stock)--> (inventory.#) --> inventory.notification.queue
+                                                                         |              |
+                                                                         | (on failure) v
+                                                                         v        [LowStockEventListener]
+                                                                   parashop.dlx -> inventory.notification.dlq
+
+  [rental-service]
+        |  (rental.*)
+        v
+  parashop.notification.exchange --(rental.#)--> parashop.rental.notification.queue
+                                                 (no consumer registered yet)
+================================================================================

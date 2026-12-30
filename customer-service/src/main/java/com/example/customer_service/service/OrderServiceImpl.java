@@ -1,5 +1,7 @@
 package com.example.customer_service.service;
 
+import com.example.customer_service.dto.OrderEvent;
+import com.example.customer_service.dto.OrderItemEvent;
 import com.example.customer_service.dto.OrderItemResponseDto;
 import com.example.customer_service.dto.OrderResponseDto;
 import com.example.customer_service.dto.PlaceOrderRequestDto;
@@ -10,6 +12,7 @@ import com.example.customer_service.entity.OrderItem;
 import com.example.customer_service.entity.OrderStatus;
 import com.example.customer_service.entity.User;
 import com.example.customer_service.exception.ResourceNotFoundException;
+import com.example.customer_service.messaging.OutboxService;
 import com.example.customer_service.repository.BasketRepository;
 import com.example.customer_service.repository.OrderRepository;
 import com.example.customer_service.repository.UserRepository;
@@ -19,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,6 +34,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final BasketRepository basketRepository;
     private final UserRepository userRepository;
+    private final OutboxService outboxService;
 
     @Override
     public OrderResponseDto placeOrderFromBasket(Long userId, PlaceOrderRequestDto requestDto) {
@@ -88,6 +93,11 @@ public class OrderServiceImpl implements OrderService {
 
         Order savedOrder = orderRepository.save(order);
 
+        outboxService.enqueueOrderEvent(
+                "order.created",
+                buildOrderEvent("ORDER_CREATED", savedOrder, null, null)
+        );
+
         basket.getItems().clear();
         basketRepository.save(basket);
 
@@ -138,8 +148,24 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public OrderResponseDto updateOrderStatus(Long id, OrderStatus status) {
         Order order = findOrderOrThrow(id);
+        OrderStatus previous = order.getStatus();
         order.setStatus(status);
-        return toResponseDto(orderRepository.save(order));
+        Order savedOrder = orderRepository.save(order);
+
+        if (previous != status) {
+            String eventType = (status == OrderStatus.PAYMENT_FAILED)
+                    ? "PAYMENT_FAILED"
+                    : "ORDER_STATUS_CHANGED";
+            String routingKey = (status == OrderStatus.PAYMENT_FAILED)
+                    ? "order.payment.failed"
+                    : "order.status." + status.name().toLowerCase();
+            outboxService.enqueueOrderEvent(
+                    routingKey,
+                    buildOrderEvent(eventType, savedOrder, previous.name(), null)
+            );
+        }
+
+        return toResponseDto(savedOrder);
     }
 
     @Override
@@ -148,8 +174,18 @@ public class OrderServiceImpl implements OrderService {
         if (order.getStatus() == OrderStatus.SHIPPED || order.getStatus() == OrderStatus.DELIVERED) {
             throw new IllegalStateException("Cannot cancel an order that has already been " + order.getStatus());
         }
+        OrderStatus previous = order.getStatus();
         order.setStatus(OrderStatus.CANCELLED);
-        return toResponseDto(orderRepository.save(order));
+        Order savedOrder = orderRepository.save(order);
+
+        if (previous != OrderStatus.CANCELLED) {
+            outboxService.enqueueOrderEvent(
+                    "order.cancelled",
+                    buildOrderEvent("ORDER_STATUS_CHANGED", savedOrder, previous.name(), "Cancelled by request")
+            );
+        }
+
+        return toResponseDto(savedOrder);
     }
 
     @Override
@@ -165,6 +201,36 @@ public class OrderServiceImpl implements OrderService {
 
     private String generateOrderNumber() {
         return "CMD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+    }
+
+    private OrderEvent buildOrderEvent(String eventType, Order order, String previousStatus, String reason) {
+        List<OrderItemEvent> itemEvents = order.getItems().stream()
+                .map(item -> OrderItemEvent.builder()
+                        .productId(item.getProductId())
+                        .productName(item.getProductName())
+                        .quantity(item.getQuantity())
+                        .unitPrice(item.getUnitPrice())
+                        .subtotal(item.getSubtotal())
+                        .build())
+                .toList();
+
+        return OrderEvent.builder()
+                .eventId(UUID.randomUUID().toString())
+                .eventType(eventType)
+                .orderId(order.getId())
+                .orderNumber(order.getOrderNumber())
+                .userId(order.getUser().getId())
+                .username(order.getUser().getUsername())
+                .customerEmail(order.getUser().getEmail())
+                .previousStatus(previousStatus)
+                .status(order.getStatus().name())
+                .totalAmount(order.getTotalAmount())
+                .shippingAddress(order.getShippingAddress())
+                .shippingCity(order.getShippingCity())
+                .reason(reason)
+                .items(itemEvents)
+                .occurredAt(LocalDateTime.now())
+                .build();
     }
 
     private OrderResponseDto toResponseDto(Order order) {

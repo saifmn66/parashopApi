@@ -8,6 +8,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -40,7 +43,19 @@ public class NotificationController {
     public ResponseEntity<List<NotificationResponseDto>> getNotifications(
             @RequestParam(required = false) String type,
             @RequestParam(required = false) NotificationStatus status,
-            @RequestParam(required = false) Long productId) {
+            @RequestParam(required = false) Long productId,
+            @RequestParam(required = false) String audience,
+            @RequestParam(required = false) Long userId,
+            @RequestParam(required = false) String recipient) {
+        if (audience != null && !audience.isBlank()) {
+            return ResponseEntity.ok(notificationService.getNotificationsByAudience(audience));
+        }
+        if (userId != null) {
+            return ResponseEntity.ok(notificationService.getNotificationsByUserId(userId));
+        }
+        if (recipient != null && !recipient.isBlank()) {
+            return ResponseEntity.ok(notificationService.getNotificationsByRecipient(recipient));
+        }
         if (type != null && !type.isBlank()) {
             return ResponseEntity.ok(notificationService.getNotificationsByType(type));
         }
@@ -51,6 +66,28 @@ public class NotificationController {
             return ResponseEntity.ok(notificationService.getNotificationsByProductId(productId));
         }
         return ResponseEntity.ok(notificationService.getAllNotifications());
+    }
+
+    @GetMapping("/admin")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<NotificationResponseDto>> getAdminNotifications() {
+        return ResponseEntity.ok(notificationService.getNotificationsByAudience("ADMIN"));
+    }
+
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<NotificationResponseDto>> getUserNotifications(@PathVariable Long userId) {
+        return ResponseEntity.ok(notificationService.getNotificationsByUserId(userId));
+    }
+
+    @GetMapping("/my")
+    public ResponseEntity<List<NotificationResponseDto>> getMyNotifications(Authentication authentication) {
+        if (authentication != null && authentication.getPrincipal() instanceof Jwt jwt) {
+            String email = jwt.getClaimAsString("email");
+            if (email != null && !email.isBlank()) {
+                return ResponseEntity.ok(notificationService.getNotificationsByRecipient(email));
+            }
+        }
+        return ResponseEntity.ok(List.of());
     }
 
     @GetMapping("/{id}")

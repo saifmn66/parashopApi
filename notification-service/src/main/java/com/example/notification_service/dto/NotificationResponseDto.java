@@ -14,12 +14,19 @@ import java.time.LocalDateTime;
 @Builder
 public class NotificationResponseDto {
     private Long id;
+    private String eventId;
     private String type;
+    private String audience;
     private String recipient;
+    private Long userId;
     private String subject;
     private String message;
     private Long productId;
     private String sku;
+    private Long orderId;
+    private String orderNumber;
+    private String channel;
+    private Boolean emailSent;
     private NotificationStatus status;
     private LocalDateTime createdAt;
 }

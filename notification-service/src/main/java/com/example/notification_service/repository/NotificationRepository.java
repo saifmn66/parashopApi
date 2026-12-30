@@ -15,4 +15,12 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     List<Notification> findByStatusOrderByCreatedAtDesc(NotificationStatus status);
 
     List<Notification> findByProductIdOrderByCreatedAtDesc(Long productId);
+
+    List<Notification> findByAudienceIgnoreCaseOrderByCreatedAtDesc(String audience);
+
+    List<Notification> findByUserIdOrderByCreatedAtDesc(Long userId);
+
+    List<Notification> findByRecipientIgnoreCaseOrderByCreatedAtDesc(String recipient);
+
+    boolean existsByEventIdAndAudienceIgnoreCase(String eventId, String audience);
 }

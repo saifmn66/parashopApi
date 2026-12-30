@@ -10,6 +10,8 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
+    ignore-migration-patterns:
+      - "*:missing"
     locations: classpath:db/migration
   jpa:
     hibernate:
@@ -23,11 +25,37 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:guest}
     password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        acknowledge-mode: auto
+        default-requeue-rejected: false
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:false}
 
 app:
   security:
     enabled: ${APP_SECURITY_ENABLED:true}
+  mail:
+    enabled: ${APP_MAIL_ENABLED:false}
+    from: ${APP_MAIL_FROM:no-reply@parashop.local}
   rabbitmq:
-    exchange: parashop.notification.exchange
+    exchange: parashop.exchange
+    dlx: parashop.dlx
+    order-queue: order.notification.queue
+    order-routing-key: order.#
+    order-dlq: order.notification.dlq
+    inventory-queue: inventory.notification.queue
+    inventory-routing-key: inventory.#
+    inventory-dlq: inventory.notification.dlq
+    legacy-exchange: parashop.notification.exchange
     queue: parashop.notification.queue
     routing-key: notification.#

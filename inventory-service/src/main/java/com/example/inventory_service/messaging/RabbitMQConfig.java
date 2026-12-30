@@ -13,11 +13,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitMQConfig {
 
-    @Value("${app.rabbitmq.exchange:parashop.notification.exchange}")
+    @Value("${app.rabbitmq.exchange:parashop.exchange}")
     private String exchangeName;
 
     @Bean
-    public TopicExchange notificationExchange() {
+    public TopicExchange parashopExchange() {
         return new TopicExchange(exchangeName, true, false);
     }
 
