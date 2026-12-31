@@ -1,0 +1,4 @@
+./kc.sh start-dev --http-port=8180
+docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+sudo /opt/lampp/lampp start
+sudo systemctl stop apache2 

@@ -90,13 +90,13 @@ echo "======================================"
 echo "       PARASHOP MICROSERVICES"
 echo "======================================"
 
-# 1. Config Server
-start_service "config-service"
-wait_for_service "config-service" "http://localhost:8888/actuator/health" || exit 1
-
-# 2. Eureka Server
+# 1. Eureka Server
 start_service "discovery-service"
 wait_for_service "discovery-service" "http://localhost:8761/actuator/health" || exit 1
+
+# 2. Config Server
+start_service "config-service"
+wait_for_service "config-service" "http://localhost:8888/actuator/health" || exit 1
 
 # 3. Gateway
 start_service "gateway-service"
